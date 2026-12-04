@@ -65,3 +65,36 @@ func TestValidateRejectsBadTrustedProxies(t *testing.T) {
 		t.Fatalf("expected config error, got %v", err)
 	}
 }
+
+// ML-DSA-65 and ML-DSA-87 tokens are larger than a cookie may be, so they are
+// accepted only when credentials travel as bearer tokens.
+func TestValidateMLDSANeedsBearerAboveMLDSA44(t *testing.T) {
+	configure := func(alg types.JWTAlgorithm, mode types.AuthMode) *Config {
+		cfg := validConfig()
+		cfg.Security.JWTAlgorithm = alg
+		cfg.Security.JWTPrivateKeyPEM = []byte("key material is parsed later")
+		cfg.Security.AuthMode = mode
+		return cfg
+	}
+	for _, alg := range []types.JWTAlgorithm{types.JWTAlgorithmMLDSA65, types.JWTAlgorithmMLDSA87} {
+		for _, mode := range []types.AuthMode{"", types.AuthModeBoth, types.AuthModeCookie} {
+			err := configure(alg, mode).Validate()
+			if err == nil || !IsConfigErr(err) || !strings.Contains(err.Error(), "too large for a cookie") {
+				t.Fatalf("%s with AuthMode %q: got %v, want a cookie size error", alg, mode, err)
+			}
+		}
+		if err := configure(alg, types.AuthModeBearer).Validate(); err != nil {
+			t.Fatalf("%s with bearer tokens: %v", alg, err)
+		}
+	}
+	for _, mode := range []types.AuthMode{"", types.AuthModeBoth, types.AuthModeCookie, types.AuthModeBearer} {
+		if err := configure(types.JWTAlgorithmMLDSA44, mode).Validate(); err != nil {
+			t.Fatalf("ML-DSA-44 with AuthMode %q: %v", mode, err)
+		}
+	}
+	missingKey := validConfig()
+	missingKey.Security.JWTAlgorithm = types.JWTAlgorithmMLDSA44
+	if err := missingKey.Validate(); err == nil {
+		t.Fatal("ML-DSA needs a private key, like the other asymmetric algorithms")
+	}
+}

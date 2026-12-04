@@ -147,8 +147,9 @@ func (t *SecurityManager) GenerateTokens(user *models.User, claims map[string]in
 	return accessToken, refreshToken, nil
 }
 
-// signJWT signs the given claims using the configured keyring (HS256/RS256/ES256)
-// and stamps the "kid" header when one is configured.
+// signJWT signs the given claims using the configured keyring and stamps the
+// "kid" header when one is configured. An ML-DSA token that would not fit in a
+// credential cookie is refused when cookies are in use.
 func (t *SecurityManager) signJWT(claims jwt.MapClaims) (string, error) {
 	if t.keyring == nil {
 		return "", errors.New("security manager: keyring not initialized")
@@ -162,7 +163,14 @@ func (t *SecurityManager) signJWT(claims jwt.MapClaims) (string, error) {
 	}
 	token := jwt.NewWithClaims(t.keyring.method, claims)
 	t.keyring.applyHeader(token)
-	return token.SignedString(t.keyring.signKey())
+	signed, err := token.SignedString(t.keyring.signKey())
+	if err != nil {
+		return "", err
+	}
+	if err := checkCookieSize(t.Config, t.keyring.algorithm, signed); err != nil {
+		return "", err
+	}
+	return signed, nil
 }
 
 // ValidateJWTToken validates a JWT token and returns its claims as a plain map.

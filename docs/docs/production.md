@@ -29,7 +29,7 @@ Short on time? Do these five first: HTTPS, `Config.TrustedProxies`, secrets from
 
 - **Load `Security.JwtSecretKey` (at least 32 characters) and `Security.EncryptionKey` from a secret store,** never from source control. Keep them stable across deploys.
 - **Set `Security.JWTIssuer` and `Security.JWTAudience`** to values unique to this deployment if other services share keys.
-- **Use RS256 or ES256 when other services verify tokens** through the JWKS endpoint, and plan rotation with `Security.RetainedJWTKeys`. See [Signing-Key Rotation](security.md#signing-key-rotation).
+- **Use RS256, ES256 or ML-DSA when other services verify tokens** through the JWKS endpoint, and plan rotation with `Security.RetainedJWTKeys`. See [Signing-Key Rotation](security.md#signing-key-rotation). ML-DSA tokens are several kilobytes: read [Post-Quantum Signatures](security.md#post-quantum-signatures-ml-dsa) for the cookie and proxy limits first.
 - **Set `Security.EncryptionKeyID` before the first encryption-key rotation.** See [Encryption Rotation](security.md#encryption-rotation).
 
 ## Data and migrations
@@ -50,6 +50,6 @@ Short on time? Do these five first: HTTPS, `Config.TrustedProxies`, secrets from
 - **Watch for attacks.** Register the [Audit module](modules/audit.md), or subscribe to `security.*` and `ratelimit.exceeded` events, and alert on bursts.
 - **Measure and limit.** Use `Config.Observer` for per-route metrics and `Config.Admission` for a concurrency budget shared across replicas.
 - **Shut down cleanly.** Stop the HTTP server, then call `Shutdown(ctx)` so background workers drain.
-- **Build with the latest Go patch release.** GoAuth requires Go 1.26, but early 1.26 patches have standard-library advisories that `govulncheck` reports.
+- **Build with the latest Go patch release.** GoAuth requires Go 1.27, but early patch releases can have standard-library advisories that `govulncheck` reports.
 - **Run `govulncheck` on your application** and keep GoAuth current.
 - **Report vulnerabilities** as described in [SECURITY.md](https://github.com/bete7512/goauth/blob/main/SECURITY.md).

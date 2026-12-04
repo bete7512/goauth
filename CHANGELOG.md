@@ -9,12 +9,16 @@ All notable changes to GoAuth are recorded here. The format follows [Keep a Chan
 - `config.RouteTable` and `config.RouteTableBinder`: a module that implements `BindRoutes` receives the final route table during `Initialize` and can serve any route through `RouteTable.Serve`, with that route's middleware, admission and observer, from inside its own route.
 - **GraphQL console** (`graphql.Config.Console`, needs `Introspection`): GraphiQL at `{BasePath}/graphql/console`, with its Explorer panel for building operations by ticking fields and filling in arguments, loaded from a CDN (`ConsoleCDN`, jsDelivr by default) as GraphiQL 4.1.2, `@graphiql/plugin-explorer` 4.0.6 and React 18.3.1 pinned by Subresource Integrity hashes. Requests run as the browser (cookies, and the CSRF token when the csrf module is registered); tabs, queries and variables stay in memory, not in browser storage. Content-Security-Policy limited to the page's origin and the CDN. Routes `graphql.console` and `graphql.console.asset`.
 - `types.GraphQLModule`, `types.RouteGraphQL`, `types.RouteGraphQLConsole`, `types.RouteGraphQLConsoleAsset`.
+- **Post-quantum token signing with ML-DSA** (FIPS 204), as an option beside HS256, RS256 and ES256: `types.JWTAlgorithmMLDSA44`, `JWTAlgorithmMLDSA65` and `JWTAlgorithmMLDSA87` for `Security.JWTAlgorithm` and for retained keys, so a deployment can rotate from RS256 or ES256 to ML-DSA. Tokens carry `alg: ML-DSA-44` (or `-65`, `-87`) and the JWKS endpoint publishes `AKP` keys (`types.JWK.Pub`), as RFC 9964 defines. The key is a PKCS#8 PEM that holds the seed (`openssl genpkey -algorithm ML-DSA-44 -provparam ml-dsa.output_formats=seed-only`). The tokens are several kilobytes: ML-DSA-44 fits in the credential cookies with about 300 bytes left for custom claims, and a token that would not fit is refused when it is issued; ML-DSA-65 and ML-DSA-87 are accepted only with `AuthModeBearer`. The identity provider's ID tokens stay RS256. See [Post-Quantum Signatures](docs/docs/security.md#post-quantum-signatures-ml-dsa).
+- `types.JWTAlgorithm.IsMLDSA`.
+- When credentials cannot be issued at sign-in or refresh, the log now records the cause; the response is still a plain internal error.
 
 ### Fixed
 - `types.RouteCSRFToken` was `"csrf.get_token"`, but the csrf module registers its token route as `csrf.token` (as its docs say), so rules naming the constant never matched. The constant is now `"csrf.token"`.
 - OpenAPI documents of the core, stateless, session, two-factor, magic link, organization, invitation, admin, rbac, team, audit and passkeys modules now match what the routes answer: response envelopes, `UserDTO` fields, sign-in challenges, empty answers, error shapes, the session module's `/login`, `/logout` and `/refresh` (which were missing), enum values of role scopes, and query parameters that were documented but never read (the session module's `user_id`). The integration suite now checks every JSON exchange against the documents.
 
 ### Changed
+- **Go 1.27 or later is required.** ML-DSA signing uses `crypto/mldsa`, which is new in Go 1.27. The adapter modules and the examples require it too.
 - `github.com/stretchr/testify` 1.11.1 → 1.12.1 (tests only).
 
 ## [0.3.0] - 2026-11-22

@@ -22,7 +22,7 @@ const (
 	RouteCheckAvailability RouteName = "core.check_availability"
 
 	// Public JSON Web Key Set for verifying access / refresh tokens.
-	// Only served when JWTAlgorithm is asymmetric (RS256 / ES256).
+	// Only served when JWTAlgorithm is asymmetric (RS256, ES256 or ML-DSA).
 	RouteJWKS RouteName = "core.jwks"
 
 	// Passkeys Routes

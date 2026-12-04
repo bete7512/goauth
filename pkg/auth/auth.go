@@ -320,7 +320,7 @@ func (a *Auth) Initialize(ctx context.Context) (initErr error) {
 			return fmt.Errorf("durable events require outbox storage")
 		}
 	}
-	engine := &authentication.Engine{Store: a.config.Storage, Config: a.config, Security: a.moduleDependencies.SecurityManager, Interceptors: a.moduleDependencies.AuthInterceptors, Tokens: a.config.Storage.Core().Tokens()}
+	engine := &authentication.Engine{Store: a.config.Storage, Config: a.config, Security: a.moduleDependencies.SecurityManager, Interceptors: a.moduleDependencies.AuthInterceptors, Tokens: a.config.Storage.Core().Tokens(), Logger: a.moduleDependencies.Logger}
 	if a.config.Storage.Session() != nil {
 		engine.Sessions = a.config.Storage.Session().Sessions()
 	}

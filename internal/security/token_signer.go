@@ -31,6 +31,9 @@ type TokenSigner struct {
 // (JWTAlgorithm, JWTPrivateKeyPEM or JWTPrivateKeyFile, the optional public
 // key, JWTKeyID and RetainedJWTKeys). An empty JWTAlgorithm is inferred from
 // the private key.
+//
+// Typed tokens travel in the Authorization header, so the cookie size limit
+// that applies to first-party ML-DSA tokens does not apply here.
 func NewTokenSigner(cfg types.SecurityConfig) (*TokenSigner, error) {
 	if cfg.JWTAlgorithm == "" {
 		alg, err := inferJWTAlgorithm(cfg)
@@ -40,7 +43,7 @@ func NewTokenSigner(cfg types.SecurityConfig) (*TokenSigner, error) {
 		cfg.JWTAlgorithm = alg
 	}
 	if !cfg.JWTAlgorithm.IsAsymmetric() {
-		return nil, fmt.Errorf("token signer requires RS256 or ES256, got %s", cfg.JWTAlgorithm)
+		return nil, fmt.Errorf("token signer requires RS256, ES256 or an ML-DSA algorithm, got %s", cfg.JWTAlgorithm)
 	}
 	keyring, err := newJWTKeyring(cfg)
 	if err != nil {
@@ -48,7 +51,7 @@ func NewTokenSigner(cfg types.SecurityConfig) (*TokenSigner, error) {
 	}
 	for _, key := range cfg.RetainedJWTKeys {
 		if !key.Algorithm.IsAsymmetric() {
-			return nil, errors.New("retained token signer keys must be RS256 or ES256")
+			return nil, errors.New("retained token signer keys must be RS256, ES256 or ML-DSA")
 		}
 	}
 	retained, err := loadRetainedKeys(keyring, cfg.RetainedJWTKeys)
@@ -58,7 +61,8 @@ func NewTokenSigner(cfg types.SecurityConfig) (*TokenSigner, error) {
 	return &TokenSigner{keyring: keyring, retained: retained}, nil
 }
 
-// inferJWTAlgorithm picks RS256 or ES256 from the configured private key.
+// inferJWTAlgorithm picks RS256, ES256 or an ML-DSA algorithm from the
+// configured private key.
 func inferJWTAlgorithm(cfg types.SecurityConfig) (types.JWTAlgorithm, error) {
 	if _, err := loadRSAPrivateKey(cfg); err == nil {
 		return types.JWTAlgorithmRS256, nil
@@ -66,7 +70,12 @@ func inferJWTAlgorithm(cfg types.SecurityConfig) (types.JWTAlgorithm, error) {
 	if _, err := loadECPrivateKey(cfg); err == nil {
 		return types.JWTAlgorithmES256, nil
 	}
-	return "", errors.New("signing key must be a PEM-encoded RSA or P-256 EC private key")
+	if key, err := loadMLDSAPrivateKey(cfg); err == nil {
+		if alg, ok := mldsaAlgorithm(key.PublicKey().Parameters()); ok {
+			return alg, nil
+		}
+	}
+	return "", errors.New("signing key must be a PEM-encoded RSA, P-256 EC or ML-DSA private key")
 }
 
 // TokenSigner returns a signer that shares the manager's active and retained

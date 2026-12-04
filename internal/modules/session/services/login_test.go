@@ -102,9 +102,11 @@ func (s *LoginServiceSuite) TestLogin() {
 			name:     "session create fails",
 			req:      &dto.LoginRequest{Email: "test@example.com", Password: "password123"},
 			metadata: &types.RequestMetadata{IPAddress: "127.0.0.1", UserAgent: "TestAgent/1.0"},
-			setup: func(u *models.User, ur *mocks.MockUserRepository, sr *mocks.MockSessionRepository, _ *mocks.MockLogger, me *mocks.MockEventBus) {
+			setup: func(u *models.User, ur *mocks.MockUserRepository, sr *mocks.MockSessionRepository, lg *mocks.MockLogger, me *mocks.MockEventBus) {
 				ur.EXPECT().FindByEmail(gomock.Any(), "test@example.com").Return(u, nil)
 				sr.EXPECT().Create(gomock.Any(), gomock.AssignableToTypeOf(&models.Session{})).Return(errors.New("db error"))
+				// The caller only sees an internal error; the cause goes to the log.
+				lg.EXPECT().Errorf(gomock.Any(), gomock.Any())
 			},
 			wantErr:    true,
 			errCode:    types.ErrInternalError,

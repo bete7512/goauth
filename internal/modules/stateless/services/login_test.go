@@ -208,11 +208,13 @@ func (s *StatelessLoginSuite) TestLogin_AccountLockedIsHiddenByDefault() {
 }
 
 func (s *StatelessLoginSuite) TestLogin_JTISaveFails() {
-	svc, mockUserRepo, mockTokenRepo, _, _ := s.setupService()
+	svc, mockUserRepo, mockTokenRepo, mockLogger, _ := s.setupService()
 	user := testutil.TestUser()
 
 	mockUserRepo.EXPECT().FindByEmail(gomock.Any(), user.Email).Return(user, nil)
 	mockTokenRepo.EXPECT().Create(gomock.Any(), gomock.AssignableToTypeOf(&models.Token{})).Return(errors.New("db error"))
+	// The caller only sees an internal error; the cause goes to the log.
+	mockLogger.EXPECT().Errorf(gomock.Any(), gomock.Any())
 
 	req := &dto.LoginRequest{Email: user.Email, Password: "password123"}
 	_, authErr := svc.Login(context.Background(), req)

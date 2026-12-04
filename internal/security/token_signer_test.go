@@ -95,7 +95,7 @@ func TestTokenSignerRejectsWrongTypeExpiredAndForeignKeys(t *testing.T) {
 
 func TestTokenSignerRequiresAsymmetricKeys(t *testing.T) {
 	_, err := NewTokenSigner(types.SecurityConfig{JWTAlgorithm: types.JWTAlgorithmHS256, JwtSecretKey: "01234567890123456789012345678901"})
-	require.ErrorContains(t, err, "RS256 or ES256")
+	require.ErrorContains(t, err, "RS256, ES256 or an ML-DSA algorithm")
 	_, err = NewTokenSigner(types.SecurityConfig{JWTPrivateKeyPEM: []byte("not a key")})
 	require.Error(t, err)
 
@@ -159,5 +159,5 @@ func TestTokenSignerRetainedKeys(t *testing.T) {
 	_, err = NewTokenSigner(types.SecurityConfig{JWTPrivateKeyPEM: ecPEM(t), RetainedJWTKeys: []types.JWTVerificationKey{{
 		ID: "hmac", Algorithm: types.JWTAlgorithmHS256, Secret: "01234567890123456789012345678901", NotAfter: time.Now().Add(time.Hour),
 	}}})
-	require.ErrorContains(t, err, "RS256 or ES256")
+	require.ErrorContains(t, err, "RS256, ES256 or ML-DSA")
 }

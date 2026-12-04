@@ -91,6 +91,7 @@ func (s *sessionService) Refresh(ctx context.Context, req *dto.RefreshRequest) (
 	// Generate new tokens with enriched claims
 	accessToken, newRefreshToken, err := s.securityManager.GenerateTokens(user, tokenClaims)
 	if err != nil {
+		s.logger.Errorf("session: could not issue tokens on refresh: %v", err)
 		return dto.AuthResponse{}, types.NewInternalError("failed to generate tokens").Wrap(err)
 	}
 

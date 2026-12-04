@@ -1,6 +1,6 @@
 module github.com/bete7512/goauth/pkg/adapters/ginadapter
 
-go 1.26.0
+go 1.27.0
 
 require (
 	github.com/bete7512/goauth v0.3.0

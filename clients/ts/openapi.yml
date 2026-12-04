@@ -721,6 +721,7 @@ components:
             description: One public key in JSON Web Key format (RFC 7517). Only the fields needed by relying parties are populated — private components are never included.
             properties:
                 alg:
+                    description: Signing algorithm. Always present on an "AKP" key, where it names the ML-DSA parameter set.
                     example: RS256
                     type: string
                 crv:
@@ -734,11 +735,14 @@ components:
                     description: Key ID — matches the JWT header "kid"
                     type: string
                 kty:
-                    description: Key type ("RSA" or "EC")
+                    description: Key type ("RSA", "EC", or "AKP" for an ML-DSA key, RFC 9964)
                     example: RSA
                     type: string
                 "n":
                     description: RSA modulus, base64url-encoded (RSA keys only)
+                    type: string
+                pub:
+                    description: ML-DSA public key, base64url-encoded (AKP keys only)
                     type: string
                 use:
                     example: sig
@@ -2960,9 +2964,9 @@ paths:
                 Returns the active public key in JWKS format (RFC 7517) so downstream
                 consumers (API gateways, microservices) can verify access and stateless
                 refresh tokens without sharing a secret. Only served when
-                `SecurityConfig.JWTAlgorithm` is asymmetric (`RS256` or `ES256`); a
-                `HS256` deployment returns 404 because the symmetric secret must not be
-                exposed.
+                `SecurityConfig.JWTAlgorithm` is asymmetric (`RS256`, `ES256`,
+                `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`); a `HS256` deployment returns
+                404 because the symmetric secret must not be exposed.
             responses:
                 "200":
                     content:

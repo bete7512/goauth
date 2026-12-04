@@ -820,6 +820,15 @@ func (c *Config) Validate() error {
 			return ErrConfig(fmt.Sprintf("%s requires JWTPrivateKeyPEM or JWTPrivateKeyFile", c.Security.JWTAlgorithm))
 		}
 	}
+	// An ML-DSA-65 or ML-DSA-87 signature alone is larger than a cookie may
+	// be, and browsers drop such a cookie without an error. Those tokens can
+	// only travel in the Authorization header.
+	switch c.Security.JWTAlgorithm {
+	case types.JWTAlgorithmMLDSA65, types.JWTAlgorithmMLDSA87:
+		if c.Security.AuthMode != types.AuthModeBearer {
+			return ErrConfig(fmt.Sprintf("%s tokens are too large for a cookie: set Security.AuthMode to %q, or use %s", c.Security.JWTAlgorithm, types.AuthModeBearer, types.JWTAlgorithmMLDSA44))
+		}
+	}
 	if len(c.Security.EncryptionKey) < 16 {
 		return ErrConfig("encryption key must be at least 16 characters")
 	}

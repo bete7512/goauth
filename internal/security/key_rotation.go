@@ -51,6 +51,18 @@ func loadRetainedKeys(active *jwtKeyring, keys []types.JWTVerificationKey) (map[
 				return nil, fmt.Errorf("ES256 requires P-256")
 			}
 			key.publicKey = pub
+		case types.JWTAlgorithmMLDSA44, types.JWTAlgorithmMLDSA65, types.JWTAlgorithmMLDSA87:
+			if len(cfg.PublicKeyPEM) == 0 {
+				return nil, fmt.Errorf("retained ML-DSA public key is required")
+			}
+			method := mldsaMethods[cfg.Algorithm]
+			key.method = method
+			pub, loadErr := loadMLDSAPublicKey(types.SecurityConfig{JWTPublicKeyPEM: cfg.PublicKeyPEM})
+			err = loadErr
+			if err == nil && pub.Parameters() != method.params {
+				return nil, fmt.Errorf("%s requires an %s key", cfg.Algorithm, cfg.Algorithm)
+			}
+			key.publicKey = pub
 		default:
 			return nil, fmt.Errorf("unsupported retained key algorithm")
 		}

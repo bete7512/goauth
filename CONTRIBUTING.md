@@ -6,7 +6,7 @@ Thanks for helping. This guide covers the setup, the checks CI runs, and the con
 
 | Tool | Needed for |
 | --- | --- |
-| Go 1.26+ | everything |
+| Go 1.27+ | everything |
 | [golangci-lint](https://golangci-lint.run/) v2 | `make lint` |
 | [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) | `make vuln` |
 | mockgen v0.6.0 (`go install go.uber.org/mock/mockgen@v0.6.0`) | `make mocks` |

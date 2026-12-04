@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
@@ -19,14 +20,14 @@ import (
 )
 
 // jwtKeyring holds the parsed signing material for the configured JWT algorithm.
-// For HS256 only the secret is used. For RS256/ES256, privateKey signs and
-// publicKey is served at the JWKS endpoint.
+// For HS256 only the secret is used. For the asymmetric algorithms, privateKey
+// signs and publicKey is served at the JWKS endpoint.
 type jwtKeyring struct {
 	algorithm  types.JWTAlgorithm
 	method     jwt.SigningMethod
 	secret     []byte // HS256
-	privateKey any    // *rsa.PrivateKey or *ecdsa.PrivateKey
-	publicKey  any    // *rsa.PublicKey or *ecdsa.PublicKey
+	privateKey any    // *rsa.PrivateKey, *ecdsa.PrivateKey or *mldsa.PrivateKey
+	publicKey  any    // *rsa.PublicKey, *ecdsa.PublicKey or *mldsa.PublicKey
 	kid        string
 }
 
@@ -99,6 +100,9 @@ func newJWTKeyring(cfg types.SecurityConfig) (*jwtKeyring, error) {
 			kid:        kid,
 		}, nil
 
+	case types.JWTAlgorithmMLDSA44, types.JWTAlgorithmMLDSA65, types.JWTAlgorithmMLDSA87:
+		return newMLDSAKeyring(cfg, alg)
+
 	default:
 		return nil, fmt.Errorf("unsupported JWT algorithm: %s", alg)
 	}
@@ -165,6 +169,12 @@ func (k *jwtKeyring) jwks() types.JWKS {
 			X:   base64.RawURLEncoding.EncodeToString(x),
 			Y:   base64.RawURLEncoding.EncodeToString(y),
 		}}}
+	case types.JWTAlgorithmMLDSA44, types.JWTAlgorithmMLDSA65, types.JWTAlgorithmMLDSA87:
+		pub, _ := k.publicKey.(*mldsa.PublicKey)
+		if pub == nil {
+			return types.JWKS{Keys: []types.JWK{}}
+		}
+		return types.JWKS{Keys: []types.JWK{mldsaJWK(k.algorithm, k.kid, pub)}}
 	default:
 		return types.JWKS{Keys: []types.JWK{}}
 	}
