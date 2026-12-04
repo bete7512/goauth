@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bete7512/goauth/pkg/adapters/stdhttp"
 	"github.com/bete7512/goauth/pkg/auth"
 	"github.com/bete7512/goauth/pkg/config"
 	"github.com/bete7512/goauth/pkg/modules/admin"
@@ -73,7 +72,7 @@ func initAuth(t *testing.T, authInstance *auth.Auth) http.Handler {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, authInstance.Close()) })
 	mux := http.NewServeMux()
-	return stdhttp.Register(mux, authInstance)
+	return Register(t, mux, authInstance)
 }
 
 // SetupStatelessAuth creates a stateless JWT auth instance with default config.

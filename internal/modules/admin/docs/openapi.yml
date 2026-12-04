@@ -149,6 +149,12 @@ paths:
               schema:
                 type: object
                 properties:
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: User deleted successfully
                   message:
                     type: string
         '404':
@@ -227,17 +233,9 @@ components:
           type: boolean
         is_super_admin:
           type: boolean
-        banned_at:
-          type: string
-          format: date-time
-          description: When an administrator banned the user; absent when not banned
-        banned_until:
-          type: string
-          format: date-time
-          description: When the ban ends by itself; absent for a ban that lasts until lifted
-        ban_reason:
-          type: string
-          description: The administrators' note on why; not shown to the user
+        token_version:
+          type: integer
+          description: Incremented when the user's credentials are revoked; tokens issued before carry an older version
         created_at:
           type: string
           format: date-time
@@ -269,6 +267,10 @@ components:
         phone_number:
           type: string
         active:
+          type: boolean
+        email_verified:
+          type: boolean
+        phone_number_verified:
           type: boolean
         is_super_admin:
           type: boolean

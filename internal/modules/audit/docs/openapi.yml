@@ -304,11 +304,6 @@ components:
           nullable: true
           description: Type of resource affected
           example: "user"
-        organization_id:
-          type: string
-          format: uuid
-          nullable: true
-          description: Organization context (future use)
         details:
           type: string
           description: Human-readable description

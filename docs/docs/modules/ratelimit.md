@@ -35,6 +35,7 @@ The Rate Limit module puts request budgets on the built-in authentication routes
 | Availability check | IP | 30 per minute |
 | Token refresh | IP | 120 per minute |
 | OAuth login and callback, SAML login and ACS, passkey registration and login begin (including the console's `ui.login.passkey.begin`) | IP | 60 per minute |
+| The GraphQL endpoint (`graphql.execute`); each field also counts against its own route's rules | IP | 300 per minute |
 
 Authenticated routes such as the profile endpoints carry no default rule. Budgets are token buckets: the full budget is available immediately and refills continuously at the stated rate.
 

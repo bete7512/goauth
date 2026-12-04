@@ -5,6 +5,7 @@ import (
 
 	csrf_services "github.com/bete7512/goauth/internal/modules/csrf/services"
 	"github.com/bete7512/goauth/pkg/config"
+	"github.com/bete7512/goauth/pkg/types"
 )
 
 type CSRFHandler struct {
@@ -27,7 +28,7 @@ func NewCSRFHandler(service csrf_services.CSRFService, cfg *config.CSRFModuleCon
 func (h *CSRFHandler) GetRoutes() []config.RouteInfo {
 	return []config.RouteInfo{
 		{
-			Name:    "csrf.token",
+			Name:    string(types.RouteCSRFToken),
 			Path:    "/csrf-token",
 			Method:  http.MethodGet,
 			Handler: h.GetToken,

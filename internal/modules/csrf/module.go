@@ -105,3 +105,13 @@ func (m *CSRFModule) OpenAPISpecs() []byte {
 func (m *CSRFModule) Migrations() types.ModuleMigrations {
 	return types.ModuleMigrations{}
 }
+
+// HeaderNameOf returns the header the module reads the token from, or "" before
+// Init. It is a function so that it is reachable only from inside GoAuth, for
+// the graphql module's console.
+func HeaderNameOf(m *CSRFModule) string {
+	if m == nil || m.service == nil {
+		return ""
+	}
+	return m.service.HeaderName()
+}

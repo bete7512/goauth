@@ -220,6 +220,14 @@ paths:
       responses:
         '200':
           description: Role deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                description: An empty envelope; the role is gone.
+                properties:
+                  message:
+                    type: string
         '401':
           description: Authentication required
         '403':
@@ -443,6 +451,14 @@ paths:
       responses:
         '200':
           description: Role deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                description: An empty envelope; the role is gone.
+                properties:
+                  message:
+                    type: string
         '401':
           description: Authentication required
         '403':
@@ -872,7 +888,7 @@ components:
           example: ["invoice:*", "report:read"]
         scope:
           type: string
-          enum: [global, org]
+          enum: [global, org, team]
         org_id:
           type: string
           format: uuid
@@ -974,8 +990,8 @@ components:
           type: string
         scope:
           type: string
-          enum: [global, org]
-          description: Where the role is held. A global role also applies inside every organization.
+          enum: [global, org, team]
+          description: Where the role is held. A global role also applies inside every organization; a team role (Config.Teams) applies in the team and every team beneath it.
         system:
           type: boolean
         implied:
@@ -990,7 +1006,7 @@ components:
           format: uuid
         scope:
           type: string
-          enum: [global, org]
+          enum: [global, org, team]
         org_id:
           type: string
           format: uuid
@@ -1016,7 +1032,7 @@ components:
           example: billing
         scope:
           type: string
-          enum: [global, org]
+          enum: [global, org, team]
         org_id:
           type: string
           format: uuid

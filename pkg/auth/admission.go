@@ -15,20 +15,15 @@ func (a *Auth) acquire(ctx context.Context, operation string) (func(), error) {
 		return nil, fmt.Errorf("authentication capacity exceeded")
 	}
 	release := func() { <-a.requestSlots }
-	if a.config.Admission != nil {
-		external, err := a.config.Admission.Acquire(ctx, operation)
-		if err != nil {
-			release()
-			return nil, err
-		}
-		return func() {
-			if external != nil {
-				external()
-			}
-			release()
-		}, nil
+	external, err := a.admit(ctx, operation)
+	if err != nil {
+		release()
+		return nil, err
 	}
-	return release, nil
+	return func() {
+		external()
+		release()
+	}, nil
 }
 
 type observedResponse struct {

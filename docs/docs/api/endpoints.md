@@ -3619,6 +3619,35 @@ Redirects back with a notice.
 
 </details>
 
+## GraphQL Module
+
+Registered with `graphql.New`. Each root field runs the REST route it names, with that route's own middleware, so the routes below are documented only once, under their modules. See [GraphQL](../modules/graphql.md) for how routes become fields.
+
+<details>
+<summary><code>POST</code> <code>/graphql</code> — Run a GraphQL operation</summary>
+
+**Body (`application/json`):** `query` (required), `operationName`, `variables`, `extensions`. Batches, `GET` and other content types are refused (`400`, `415`).
+
+**Response:** `{"errors", "data"}` as `application/json`, or `application/graphql-response+json` when accepted. A route's error appears at its field with the route's own `extensions.code`, plus `status`, `details` and `retry_after`. Cookies the routes set are set on this response. `Cache-Control: no-store`.
+
+**Limits (defaults):** 16 KiB query, 2000 tokens, depth 15, 500 fields after fragment expansion, 10 routes per query, 1 per mutation, 2 MiB per route answer. Rate-limit rule `graphql_ip` (300/min per address), plus each route's own rules.
+
+</details>
+
+<details>
+<summary><code>GET</code> <code>/graphql/console</code> — GraphQL console page</summary>
+
+Registered only with `Console` (which needs `Introspection`). Serves GraphiQL, loaded from `ConsoleCDN` with integrity hashes. It sends requests to `/graphql` with the browser's cookies and, when the csrf module is registered, its token; nothing is kept in browser storage. Content-Security-Policy limited to the page's origin and the CDN, `X-Frame-Options: DENY`, `Cache-Control: no-store`.
+
+</details>
+
+<details>
+<summary><code>GET</code> <code>/graphql/console/assets/&#123;file&#125;</code> — Console script and stylesheet</summary>
+
+Serves `console.js` (mounts GraphiQL on the endpoint) and `console.css` only; any other name is `404`. Cached for a year when requested with the page's `?v=` version.
+
+</details>
+
 ## Public Signing Keys
 
 <details>

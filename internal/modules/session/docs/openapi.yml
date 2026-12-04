@@ -1,4 +1,121 @@
 paths:
+  /login:
+    post:
+      summary: Sign in with email or username and password
+      description: |
+        Creates a session and sets the credential cookies. When another step
+        is required (for example a two-factor code) the answer carries only
+        `challenges` and no cookie is set.
+      tags: [Session Module Docs]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Signed in, or a challenge to complete
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthResponse'
+                  message:
+                    type: string
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Sign-in refused by a hook or account state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /logout:
+    post:
+      summary: Sign out
+      description: Revokes the current session and clears the credential cookies.
+      tags: [Session Module Docs]
+      security:
+        - cookieAuth: []
+          csrfToken: []
+        - bearerAuth: []
+          csrfToken: []
+      responses:
+        '200':
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /refresh:
+    post:
+      summary: Refresh the access token
+      description: |
+        Issues a new access token for the session. The refresh token may come
+        from the refresh cookie, a Bearer header or the body; a body token
+        that differs from the cookie is rejected.
+      tags: [Session Module Docs]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+                  description: Refresh token from login or a previous refresh
+      responses:
+        '200':
+          description: New credentials issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthResponse'
+                  message:
+                    type: string
+        '400':
+          description: Missing or conflicting refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Invalid, expired or revoked refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /sessions:
     get:
       summary: Get all sessions
@@ -50,27 +167,25 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     delete:
       summary: Revoke all sessions
-      description: Revoke all sessions for the current user or a specific user (admin)
+      description: Revoke every session of the signed-in user and clear the credential cookies
       tags: [Session Module Docs]
       security:
         - cookieAuth: []
           csrfToken: []
         - bearerAuth: []
           csrfToken: []
-      parameters:
-        - name: user_id
-          in: query
-          required: false
-          description: User ID to revoke all sessions for (admin only, defaults to current user)
-          schema:
-            type: string
       responses:
         '200':
           description: All sessions revoked successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '401':
           description: Unauthorized
           content:
@@ -113,19 +228,18 @@ paths:
           description: Session ID
           schema:
             type: string
-        - name: user_id
-          in: query
-          required: false
-          description: User ID who owns the session (admin only, defaults to current user)
-          schema:
-            type: string
       responses:
         '200':
           description: Session retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SessionResponse'
+                  message:
+                    type: string
         '401':
           description: Unauthorized
           content:
@@ -154,19 +268,18 @@ paths:
           description: Session ID
           schema:
             type: string
-        - name: user_id
-          in: query
-          required: false
-          description: User ID who owns the session (admin only, defaults to current user)
-          schema:
-            type: string
       responses:
         '200':
           description: Session revoked successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '401':
           description: Unauthorized
           content:
@@ -245,19 +358,110 @@ components:
         current:
           type: boolean
           description: Whether this is the current session
+    LoginRequest:
+      type: object
+      required: [password]
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email address (provide email or username)
+        username:
+          type: string
+          description: Username (provide email or username)
+        password:
+          type: string
+          format: password
+
+    AuthResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserDTO'
+        expires_in:
+          type: integer
+          description: Access token lifetime in seconds
+        message:
+          type: string
+        challenges:
+          type: array
+          description: Steps the user still has to complete, when there are any
+          items:
+            $ref: '#/components/schemas/LoginChallenge'
+        data:
+          type: object
+          additionalProperties: true
+          description: Extra data added by the application's hooks
+
+    LoginChallenge:
+      type: object
+      properties:
+        type:
+          type: string
+          description: The kind of step required
+        data:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: What the client needs to complete the step
+
+    UserDTO:
+      type: object
+      properties:
+        id:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        username:
+          type: string
+        avatar:
+          type: string
+        phone_number:
+          type: string
+        active:
+          type: boolean
+        email_verified:
+          type: boolean
+        phone_number_verified:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_login_at:
+          type: string
+          format: date-time
+
     MessageResponse:
       type: object
       properties:
         message:
           type: string
-        success:
-          type: boolean
+
     ErrorResponse:
       type: object
       properties:
-        error:
-          type: string
-        message:
-          type: string
-        code:
-          type: integer
+        data:
+          type: object
+          properties:
+            code:
+              type: string
+              description: Machine-readable error code
+            message:
+              type: string
+              description: Human-readable error message
+            details:
+              description: Extra information about the error, when there is any

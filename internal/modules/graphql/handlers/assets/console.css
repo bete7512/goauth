@@ -1,0 +1,14 @@
+html, body, #graphiql {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}
+
+.loading {
+  margin: 2rem;
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #5d6675;
+}

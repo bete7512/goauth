@@ -190,9 +190,6 @@ paths:
               schema:
                 type: object
                 properties:
-                  data:
-                    type: object
-                    nullable: true
                   message:
                     type: string
                     nullable: true
@@ -283,9 +280,6 @@ paths:
               schema:
                 type: object
                 properties:
-                  data:
-                    type: object
-                    nullable: true
                   message:
                     type: string
                     nullable: true
@@ -403,9 +397,6 @@ paths:
               schema:
                 type: object
                 properties:
-                  data:
-                    type: object
-                    nullable: true
                   message:
                     type: string
                     nullable: true
@@ -436,9 +427,6 @@ paths:
               schema:
                 type: object
                 properties:
-                  data:
-                    type: object
-                    nullable: true
                   message:
                     type: string
                     nullable: true
@@ -566,9 +554,6 @@ paths:
               schema:
                 type: object
                 properties:
-                  data:
-                    type: object
-                    nullable: true
                   message:
                     type: string
                     nullable: true
@@ -728,11 +713,21 @@ components:
         email:
           type: string
           format: email
+        first_name:
+          type: string
+        last_name:
+          type: string
         username:
           type: string
         avatar:
           type: string
-          nullable: true
+        active:
+          type: boolean
+        email_verified:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
 
     Invitation:
       type: object

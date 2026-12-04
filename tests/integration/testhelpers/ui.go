@@ -13,7 +13,6 @@ import (
 	"testing"
 
 	"github.com/bete7512/goauth/internal/testutil"
-	"github.com/bete7512/goauth/pkg/adapters/stdhttp"
 	"github.com/bete7512/goauth/pkg/auth"
 	"github.com/bete7512/goauth/pkg/config"
 	"github.com/bete7512/goauth/pkg/models"
@@ -134,7 +133,7 @@ func SetupUI(t *testing.T, opts UIOptions) *UIEnv {
 	}
 	t.Cleanup(func() { require.NoError(t, authInstance.Close()) })
 	mux := http.NewServeMux()
-	return &UIEnv{Auth: authInstance, Handler: stdhttp.Register(mux, authInstance), Store: store}
+	return &UIEnv{Auth: authInstance, Handler: Register(t, mux, authInstance), Store: store}
 }
 
 // Browser keeps cookies between requests and sends the headers a browser

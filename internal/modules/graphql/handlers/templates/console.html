@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>GraphQL console</title>
+{{range .Styles}}<link rel="stylesheet" href="{{.URL}}" integrity="{{.Integrity}}" crossorigin="anonymous">
+{{end}}<link rel="stylesheet" href="{{.AssetBase}}console.css?v={{.Version}}">
+{{range .Scripts}}<script src="{{.URL}}" integrity="{{.Integrity}}" crossorigin="anonymous" defer></script>
+{{end}}<script src="{{.AssetBase}}console.js?v={{.Version}}" defer></script>
+</head>
+<body data-endpoint="{{.Endpoint}}" data-csrf-url="{{.CSRFURL}}" data-csrf-header="{{.CSRFHeader}}">
+<div id="graphiql"><p class="loading">Loading GraphiQL…</p></div>
+<noscript><p class="loading">The GraphQL console needs JavaScript.</p></noscript>
+</body>
+</html>

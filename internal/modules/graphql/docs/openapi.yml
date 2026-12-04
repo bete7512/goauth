@@ -1,0 +1,154 @@
+openapi: 3.0.0
+info:
+  title: GoAuth GraphQL Module API
+  version: 1.0.0
+  description: |
+    One GraphQL endpoint for the routes of the registered modules. Each root
+    field runs the route it names, with that route's own authentication, CSRF,
+    rate limits, captcha and hooks; GET routes are on Query, every other method
+    on Mutation. The schema is built from this OpenAPI document when
+    Initialize finishes. Introspection is off unless the host turns it on.
+    With `Console` (and `Introspection`) the module also serves GraphiQL at
+    `GET /graphql/console`, with its files at
+    `GET /graphql/console/assets/{file}`; those answer HTML, JavaScript and
+    CSS to a browser and are not listed here.
+
+servers:
+  - url: /
+
+tags:
+  - name: GraphQL
+    description: The GraphQL endpoint
+
+paths:
+  /graphql:
+    post:
+      tags: [GraphQL]
+      summary: Run a GraphQL request
+      operationId: graphqlExecute
+      description: |
+        Runs one GraphQL operation. The body is one JSON object; batches are
+        refused. A query may call at most 10 routes and a mutation 1 by
+        default. Errors a route answers keep its code in
+        `errors[].extensions.code`, with `status`, `details` and `retry_after`
+        when the route gave them. Cookies the routes set are set on this
+        response.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GraphQLRequest'
+      responses:
+        '200':
+          description: |
+            The result. Field errors are in `errors` next to `data`; with
+            `Accept: application/json` a request that could not run is also
+            answered 200, with `errors` only.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+            application/graphql-response+json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+        '400':
+          description: |
+            The request is malformed, or (with
+            `Accept: application/graphql-response+json`) it could not be parsed
+            or validated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+            application/graphql-response+json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+        '413':
+          description: The request body is too large.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+        '415':
+          description: The request is not application/json.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+        '503':
+          description: The schema is not ready, or the server is at capacity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+
+components:
+  schemas:
+    GraphQLRequest:
+      type: object
+      required: [query]
+      additionalProperties: false
+      properties:
+        query:
+          type: string
+          description: The GraphQL document. At most 16 KiB by default.
+        operationName:
+          type: string
+          nullable: true
+          description: The operation to run when the document has several.
+        variables:
+          type: object
+          nullable: true
+          additionalProperties: true
+        extensions:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Accepted and ignored.
+    GraphQLResponse:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphQLError'
+        data:
+          type: object
+          nullable: true
+          additionalProperties: true
+    GraphQLError:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        locations:
+          type: array
+          items:
+            type: object
+            properties:
+              line:
+                type: integer
+              column:
+                type: integer
+        path:
+          type: array
+          items: {}
+        extensions:
+          type: object
+          properties:
+            code:
+              type: string
+              description: |
+                The route's own error code, or one of GRAPHQL_BAD_REQUEST,
+                GRAPHQL_PARSE_FAILED, GRAPHQL_VALIDATION_FAILED,
+                GRAPHQL_LIMIT_EXCEEDED, GRAPHQL_INVALID_ARGUMENT,
+                GRAPHQL_RESULT_INVALID, GRAPHQL_ROUTE_FAILED.
+            status:
+              type: integer
+              description: The HTTP status the route answered.
+            details: {}
+            retry_after:
+              type: integer
+              description: Seconds to wait, when the route was rate limited.

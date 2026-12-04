@@ -26,6 +26,7 @@ const (
 	RBACModule         ModuleName = "rbac"
 	UIModule           ModuleName = "ui"
 	TeamModule         ModuleName = "team"
+	GraphQLModule      ModuleName = "graphql"
 )
 
 // CaptchaProvider represents a supported captcha provider.

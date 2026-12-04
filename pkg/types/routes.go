@@ -124,7 +124,7 @@ const (
 	RouteAuditMySecurity RouteName = "audit.my.security"
 
 	// CSRF Routes
-	RouteCSRFToken RouteName = "csrf.get_token"
+	RouteCSRFToken RouteName = "csrf.token"
 
 	// Organization Routes
 	RouteOrgCreate RouteName = "org.create"
@@ -218,4 +218,12 @@ const (
 	// checks the current password, so the rate limiter counts it as a
 	// credential check.
 	RouteUIAccountPassword RouteName = "ui.account.password"
+
+	// RouteGraphQL is the graphql module's endpoint. Each field of a request
+	// to it runs as the route the field calls, under that route's own name.
+	RouteGraphQL RouteName = "graphql.execute"
+	// RouteGraphQLConsole serves the console page (Console).
+	RouteGraphQLConsole RouteName = "graphql.console"
+	// RouteGraphQLConsoleAsset serves the console's script and stylesheet.
+	RouteGraphQLConsoleAsset RouteName = "graphql.console.asset"
 )

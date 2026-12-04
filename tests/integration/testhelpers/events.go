@@ -86,3 +86,10 @@ func tokenFromLink(t *testing.T, link string) string {
 	require.NotEmpty(t, token, "link %q carries no token", link)
 	return token
 }
+
+// Count returns how many events have been recorded so far.
+func (r *EventRecorder) Count() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.events)
+}

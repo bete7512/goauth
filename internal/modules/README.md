@@ -297,6 +297,29 @@ Notes for contributors:
 
 ---
 
+## GraphQL Module
+
+One GraphQL endpoint for the routes of the registered modules (experimental). Depends on nothing; adds `github.com/vektah/gqlparser/v2`.
+
+```go
+import "github.com/bete7512/goauth/pkg/modules/graphql"
+
+gql := graphql.New(&graphql.Config{Exclude: []types.RouteName{"admin.*"}})
+a.Use(gql)
+// after Initialize: gql.SDL()
+```
+
+Provides: `POST /graphql` (`graphql.execute`); with `Console` (needs `Introspection`), `GET /graphql/console` and `GET /graphql/console/assets/{file}` : GraphiQL from `ConsoleCDN` (`handlers/console.go` pins each CDN file by version and SRI hash; to upgrade, change both and recompute with `openssl dgst -sha384 -binary FILE | openssl base64 -A`), mounted by `handlers/assets/console.js` with a fetcher that adds the CSRF token and in-memory storage. No inline script; the CSP names only the page's origin and the CDN. The page is rendered once in `BindRoutes`.
+
+Notes for contributors:
+- Layout: `schema/` (OpenAPI → SDL and the mapping back to routes), `services/` (limits, parsing, validation, execution, dispatch, introspection), `handlers/` (HTTP), module root. The schema is built in `BindRoutes` (`config.RouteTableBinder`), which `Initialize` calls once every route exists; the module never sees another module's handlers.
+- Every field runs through `config.RouteTable.Serve`, which applies the route's own middleware chain, admission and observer and refuses nested calls; never call a route's handler directly. The inner request starts from the outer request's context as the router gave it.
+- The schema is only as right as each module's `docs/openapi.yml`. `tests/integration/testhelpers/speccheck.go` compares every documented JSON exchange in the integration suite with the spec, so a DTO change without a spec change fails there.
+- Limits are checked before validation (`limits.go`): fragments are measured once each, so cost stays linear in the document. Keep any new check ahead of validation if it bounds work.
+- Never log variables; they carry passwords.
+
+---
+
 ## Magic Link Module
 
 Passwordless authentication via email.

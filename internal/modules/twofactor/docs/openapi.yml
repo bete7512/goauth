@@ -14,7 +14,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TwoFactorSetupResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TwoFactorSetupResponse'
+                  message:
+                    type: string
         '401':
           description: Not authenticated
           content:
@@ -48,7 +53,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Invalid request
           content:
@@ -82,7 +92,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Invalid or missing code
           content:
@@ -117,7 +132,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TwoFactorAuthResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TwoFactorAuthResponse'
+                  message:
+                    type: string
         '400':
           description: Missing or invalid request fields
           content:
@@ -145,7 +165,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TwoFactorStatusResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TwoFactorStatusResponse'
+                  message:
+                    type: string
         '401':
           description: Not authenticated
           content:
@@ -208,6 +233,9 @@ components:
 
     TwoFactorAuthResponse:
       type: object
+      description: |
+        The credentials issued once the code is accepted, or, when another
+        step is still required, only `challenges`.
       properties:
         access_token:
           type: string
@@ -217,26 +245,82 @@ components:
           description: Refresh token
         session_id:
           type: string
-          format: uuid
-          description: Session ID (session-based auth only)
+          description: Session ID (session-based auth only; empty otherwise)
         expires_in:
           type: integer
-          example: 2592000
+          example: 900
           description: Access token TTL in seconds
+        challenges:
+          type: array
+          nullable: true
+          description: Steps the user still has to complete, when there are any
+          items:
+            $ref: '#/components/schemas/LoginChallenge'
         user:
-          type: object
-          properties:
-            id:
-              type: string
-              format: uuid
-            email:
-              type: string
-              format: email
-            name:
-              type: string
-        message:
+          $ref: '#/components/schemas/TwoFactorUser'
+
+    LoginChallenge:
+      type: object
+      properties:
+        type:
           type: string
-          example: "2FA verification successful - tokens issued"
+          example: two_factor
+          description: The kind of step required
+        data:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: What the client needs to complete the step
+
+    TwoFactorUser:
+      type: object
+      description: The signed-in user
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+          format: email
+        username:
+          type: string
+        avatar:
+          type: string
+        phone_number:
+          type: string
+        active:
+          type: boolean
+        email_verified:
+          type: boolean
+        phone_number_verified:
+          type: boolean
+        is_super_admin:
+          type: boolean
+        banned_at:
+          type: string
+          format: date-time
+        banned_until:
+          type: string
+          format: date-time
+        ban_reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_login_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
 
     TwoFactorStatusResponse:
       type: object
@@ -245,15 +329,10 @@ components:
           type: boolean
           example: true
           description: Whether 2FA is enabled
-        verified:
-          type: boolean
-          example: true
-          description: Whether 2FA has been verified
         method:
           type: string
           example: totp
-          enum: [totp, sms, email]
-          description: 2FA method being used
+          description: The 2FA method in use ("totp"), empty when 2FA is not enabled
 
     MessageResponse:
       type: object
@@ -262,26 +341,23 @@ components:
           type: string
           example: Two-factor authentication enabled successfully
           description: Response message
-        success:
-          type: boolean
-          example: true
-          description: Operation success status
 
     ErrorResponse:
       type: object
       properties:
-        error:
-          type: string
-          example: Invalid code
-          description: Error message
-        message:
-          type: string
-          example: The provided verification code is invalid
-          description: Additional error information
-        code:
-          type: integer
-          example: 401
-          description: HTTP status code
+        data:
+          type: object
+          properties:
+            code:
+              type: string
+              example: INVALID_2FA_CODE
+              description: Machine-readable error code
+            message:
+              type: string
+              example: The provided verification code is invalid
+              description: Human-readable error message
+            details:
+              description: Extra information about the error, when there is any
 
 tags:
   - name: Two-Factor Authentication Module

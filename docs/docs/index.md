@@ -47,7 +47,7 @@ There is no extra service to deploy and no third party holding your users.
 
 ## What you can add
 
-You start with sign-up and login. Everything else is a module you switch on with one line: social login, magic links, passkeys, SAML, two-factor, captcha, audit logging, organizations, teams, roles, an admin console, email and SMS, and acting as an OpenID Connect provider.
+You start with sign-up and login. Everything else is a module you switch on with one line: social login, magic links, passkeys, SAML, two-factor, captcha, audit logging, organizations, teams, roles, an admin console, email and SMS, acting as an OpenID Connect provider, and a GraphQL endpoint for all of it.
 
 The [Introduction](intro.md#available-modules) lists every module, what it does and what it needs.
 
