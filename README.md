@@ -90,7 +90,7 @@ go run ./rbac
 
 ## Quick start
 
-A complete program. It uses SQLite, so you only need Go 1.26+ and a C compiler (the SQLite driver uses cgo).
+A complete program. It uses SQLite, so you only need Go 1.27+ and a C compiler (the SQLite driver uses cgo).
 
 ```bash
 mkdir hello-auth && cd hello-auth
@@ -202,7 +202,7 @@ You registered no modules, so GoAuth used its defaults: **Core** (accounts, pass
 | `POST /auth/send-verification-email` · `GET /auth/verify-email` | Verify an email address (plus a resend route) |
 | `POST /auth/send-verification-phone` · `POST /auth/verify-phone` | Verify a phone number (plus a resend route) |
 | `POST /auth/is-available` | Check whether an email, username or phone is taken |
-| `GET /auth/.well-known/jwks.json` | Public keys, when you sign tokens with RS256 or ES256 |
+| `GET /auth/.well-known/jwks.json` | Public keys, when you sign tokens with RS256, ES256 or ML-DSA |
 
 Verification and reset emails go out once you add the Notification module. Without it, the `send.*` events still fire and you can deliver the messages yourself.
 
@@ -406,6 +406,8 @@ Security: types.SecurityConfig{
 ```
 
 The public keys are then served at `{BasePath}/.well-known/jwks.json`. Every token carries a `kid`, so rotating a key is a configuration change.
+
+Post-quantum signatures are available as an option: `types.JWTAlgorithmMLDSA44` (also `MLDSA65` and `MLDSA87`) signs with ML-DSA, FIPS 204. The tokens are several kilobytes, so read [the limits](https://goauth.beteg.dev/docs/security#post-quantum-signatures-ml-dsa) before switching.
 
 ## TypeScript client
 

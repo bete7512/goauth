@@ -8,9 +8,9 @@ on:
   workflow_call:
 
 env:
-  # Latest 1.26 patch release. go.mod pins the minimum (1.26.0), and
+  # Latest 1.27 patch release. go.mod pins the minimum (1.27.0), and
   # govulncheck reports standard-library CVEs of the toolchain it runs on.
-  GO_VERSION: "1.26.x"
+  GO_VERSION: "1.27.x"
 
 jobs:
   test:
@@ -61,7 +61,7 @@ jobs:
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
-          version: v2.13.2
+          version: v2.15.0
       - name: Vulnerabilities (govulncheck)
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.8.0

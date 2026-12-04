@@ -12,7 +12,7 @@ sidebar_position: 2
 
 ## What you need
 
-- **Go 1.26 or later.**
+- **Go 1.27 or later.**
 - **A database.** PostgreSQL, MySQL or SQLite. Use SQLite for development and tests, and PostgreSQL or MySQL in production.
 - **A C compiler, only for SQLite.** The SQLite driver uses cgo. PostgreSQL and MySQL do not need one.
 
@@ -126,7 +126,7 @@ GoAuth sends nothing until you add the [Notification module](modules/notificatio
 
 | What you see | What to do |
 | --- | --- |
-| `jwt secret key must be at least 32 characters` | Set `Security.JwtSecretKey` to at least 32 bytes and `Security.EncryptionKey` to at least 16. RS256 and ES256 also need signing keys. |
+| `jwt secret key must be at least 32 characters` | Set `Security.JwtSecretKey` to at least 32 bytes and `Security.EncryptionKey` to at least 16. RS256, ES256 and ML-DSA also need signing keys. |
 | Missing package or `go.sum` errors | Run `go mod tidy`. Install the adapter module if you use Gin, Chi or Fiber. |
 | C compiler or cgo errors | They come from SQLite. Install your platform's build tools and keep `CGO_ENABLED=1`, or use PostgreSQL or MySQL. |
 | Sign-up panics with a nil pointer | Set `Core: &config.CoreConfig{}` in the config, even when it is empty. |

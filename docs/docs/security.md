@@ -3,7 +3,7 @@ id: security
 title: Security and Credentials
 seoTitle: "Go auth security: cookies, JWT signing, key rotation"
 description: "How GoAuth secures Go authentication: cookies or bearer tokens, HS256, RS256 and ES256 JWT signing, key rotation with JWKS, password hashing, lockout and secrets."
-keywords: ["golang jwt security", "go jwt key rotation", "golang secure cookies", "bcrypt go", "account lockout go"]
+keywords: ["golang jwt security", "go jwt key rotation", "golang secure cookies", "bcrypt go", "account lockout go", "post-quantum jwt go", "ml-dsa jwt golang"]
 ---
 
 # Security and Credentials
@@ -64,7 +64,7 @@ The result is the `Principal` from `types.PrincipalFromContext`: user, realm, se
 
 ## JWT Algorithms and JWKS
 
-HS256 is the default. RS256 and ES256 let other services verify tokens without a shared secret, and need a signing key:
+HS256 is the default. RS256, ES256 and the [ML-DSA algorithms](#post-quantum-signatures-ml-dsa) let other services verify tokens without a shared secret, and need a signing key:
 
 ```go
 security := types.SecurityConfig{
@@ -78,15 +78,55 @@ security := types.SecurityConfig{
 }
 ```
 
-- `JwtSecretKey` (at least 32 bytes) is still required with RS256 or ES256, for HMAC uses other than signing. `EncryptionKey` needs at least 16 bytes.
-- RSA keys must be at least 2048 bits; ES256 needs P-256.
+- `JwtSecretKey` (at least 32 bytes) is still required with an asymmetric algorithm, for HMAC uses other than signing. `EncryptionKey` needs at least 16 bytes.
+- RSA keys must be at least 2048 bits; ES256 needs P-256; an ML-DSA key must be of the parameter set the algorithm names.
 - Inline PEM fields win over file fields. A public key you supply must match the private key; otherwise it is derived.
 - An invalid key makes `auth.New` fail. There is no fallback to HS256.
 - Issuer and audience default to `goauth`. Applications that share keys should use distinct values.
 
-**The public key endpoint.** Core serves `GET {BasePath}/.well-known/jwks.json`. RS256 and ES256 return the public keys with a one-hour cache header. HS256 returns 404, because a shared secret is never published. A custom `SecurityManager` must implement the JWKS provider methods to expose keys.
+**The public key endpoint.** Core serves `GET {BasePath}/.well-known/jwks.json`. The asymmetric algorithms return the public keys with a one-hour cache header. HS256 returns 404, because a shared secret is never published. A custom `SecurityManager` must implement the JWKS provider methods to expose keys.
 
 **Its limit.** A service that verifies tokens through JWKS learns only that the signature is valid. It does not see a ban, a password change, a revoked session or a removed membership. Access and refresh credentials also have distinct purposes, even when one key signs both.
+
+### Post-Quantum Signatures (ML-DSA)
+
+`JWTAlgorithmMLDSA44`, `JWTAlgorithmMLDSA65` and `JWTAlgorithmMLDSA87` sign tokens with ML-DSA (FIPS 204), the signature scheme standardized to resist quantum computers. Tokens carry `alg: ML-DSA-44` (or `-65`, `-87`) and the key set publishes an `AKP` key, as RFC 9964 defines. It is an option, not the default: HS256 is not affected by attacks on public-key cryptography, so an application that verifies its own tokens has no reason to switch.
+
+```go
+security.JWTAlgorithm = types.JWTAlgorithmMLDSA44
+security.JWTPrivateKeyFile = "/run/secrets/goauth-mldsa.pem"
+```
+
+Create the key with OpenSSL 3.5 or later:
+
+```bash
+openssl genpkey -algorithm ML-DSA-44 -provparam ml-dsa.output_formats=seed-only -out goauth-mldsa.pem
+```
+
+The `seed-only` option matters. Go reads the PKCS#8 form that holds only the 32-byte seed, and OpenSSL writes a longer form by default, which `auth.New` refuses with a message naming the fix. Convert an existing key with `openssl pkey -provparam ml-dsa.output_formats=seed-only -in old.pem -out new.pem`. Without OpenSSL 3.5, create the key in Go:
+
+```go
+key, _ := mldsa.GenerateKey(mldsa.MLDSA44())
+der, _ := x509.MarshalPKCS8PrivateKey(key)
+pem.Encode(file, &pem.Block{Type: "PRIVATE KEY", Bytes: der})
+```
+
+ML-DSA signatures are large, and that is what to plan for:
+
+| Algorithm | Access token | In a cookie |
+|---|---|---|
+| RS256, 2048-bit key | about 700 characters | fits |
+| ML-DSA-44 | about 3,600 | fits |
+| ML-DSA-65 | about 4,800 | too large |
+| ML-DSA-87 | about 6,500 | too large |
+
+- **Use ML-DSA-44 unless you have a reason not to.** It is the parameter set Go recommends for most applications and the only one that works with cookies.
+- **Cookies.** Browsers drop a cookie larger than 4096 bytes without an error. ML-DSA-44 credentials fit, with room for about 300 bytes of custom claims. A token that would not fit is not issued: sign-in fails and the log says why. ML-DSA-65 and ML-DSA-87 never fit, so `auth.New` accepts them only with `AuthMode: types.AuthModeBearer`.
+- **Request size.** With the stateless strategy the browser sends both credential cookies on every request, about 7.3 KB. nginx and Apache refuse a header line above 8 KB by default; raise `large_client_header_buffers` or `LimitRequestFieldSize` in front of GoAuth, or use bearer tokens.
+- **Verifiers.** A service that verifies tokens through JWKS needs a JWT library that knows `ML-DSA-44` and the `AKP` key type. Support is recent, so check every verifier before you switch.
+- **Switching from RS256 or ES256** is a key rotation: make the ML-DSA key active and keep the old public key in `RetainedJWTKeys` until its tokens expire. See the next section.
+- **What it does not cover.** The identity provider's ID tokens stay RS256, which every OpenID Connect client must support. SAML, passkeys and sign-in with external providers use the algorithms the other party chooses.
+- ML-DSA is not available when Go runs with the FIPS 140-3 module v1.0.0; `auth.New` fails with the key error.
 
 ## Signing-Key Rotation
 

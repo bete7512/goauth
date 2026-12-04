@@ -31,7 +31,7 @@ Import `pkg/modules/stateless` and `pkg/config`. `stateless.New(nil)` is valid. 
 | `CustomStorage` | Optional `types.CoreStorage`, resolved as the shared core store |
 | `RefreshTokenRotation` | Retained field; the current refresh implementation always rotates credentials, even when false |
 
-Access TTL defaults to 15 minutes and refresh TTL to 7 days under `Security.Session`. Algorithms HS256, RS256, and ES256 are supported; see [Signing and rotation](../security.md).
+Access TTL defaults to 15 minutes and refresh TTL to 7 days under `Security.Session`. Algorithms HS256, RS256, ES256 and ML-DSA are supported; see [Signing and rotation](../security.md). With ML-DSA-44 both tokens are about 3,600 characters; the larger ML-DSA parameter sets do not fit in cookies.
 
 ## Access Validation
 

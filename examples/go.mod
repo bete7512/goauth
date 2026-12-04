@@ -1,6 +1,6 @@
 module github.com/bete7512/goauth/examples
 
-go 1.26.0
+go 1.27.0
 
 // Replace module paths to point to the local copies
 replace (

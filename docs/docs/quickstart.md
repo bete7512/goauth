@@ -14,7 +14,7 @@ In about five minutes you will have a Go server where people can sign up, log in
 
 ## Before you start
 
-- Go 1.26 or later.
+- Go 1.27 or later.
 - A C compiler, because the SQLite driver uses cgo.
 - `openssl` to generate two secrets (any random strings of the right length work).
 

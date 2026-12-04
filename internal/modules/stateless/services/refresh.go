@@ -105,6 +105,7 @@ func (s *StatelessService) Refresh(ctx context.Context, req *dto.RefreshRequest)
 		interceptClaims,
 	)
 	if err != nil {
+		s.Logger.Errorf("stateless: could not issue an access token on refresh: %v", err)
 		return dto.AuthResponse{}, types.NewInternalError("failed to generate access token").Wrap(err)
 	}
 

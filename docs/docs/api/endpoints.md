@@ -3653,7 +3653,7 @@ Serves `console.js` (mounts GraphiQL on the endpoint) and `console.css` only; an
 <details>
 <summary><code>GET</code> <code>/.well-known/jwks.json</code> — Public JWT verification keys</summary>
 
-Returns a raw JSON Web Key Set with active and unexpired retained asymmetric public keys. It is not wrapped in `data`. An HS256-only configuration returns `404`; HMAC secrets are never published. Successful responses set a one-hour cache lifetime. See [Security](../security.md) for key rotation and custom-manager support.
+Returns a raw JSON Web Key Set with active and unexpired retained asymmetric public keys. It is not wrapped in `data`. An HS256-only configuration returns `404`; HMAC secrets are never published. RSA keys have `kty: "RSA"` with `n` and `e`, P-256 keys `kty: "EC"` with `crv`, `x` and `y`, and ML-DSA keys `kty: "AKP"` with `alg` and `pub` (RFC 9964). Successful responses set a one-hour cache lifetime. See [Security](../security.md) for key rotation and custom-manager support.
 
 </details>
 

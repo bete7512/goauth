@@ -426,3 +426,21 @@ func SetupStatelessAuthWithFrontend(t *testing.T, frontend *config.FrontendConfi
 	require.NoError(t, err)
 	return authInstance, initAuth(t, authInstance)
 }
+
+// SetupStatelessAuthWithSecurity is SetupStatelessAuth with the security
+// configuration changed by mutate, for example to another signing algorithm.
+func SetupStatelessAuthWithSecurity(t *testing.T, mutate func(*types.SecurityConfig)) (*auth.Auth, http.Handler) {
+	t.Helper()
+	security := defaultSecurityConfig("security-test-secret-key-32chars", "security-test-encryption-key-32!")
+	mutate(&security)
+	authInstance, err := auth.New(&config.Config{
+		Storage:   newStore(t),
+		BasePath:  "/auth",
+		Security:  security,
+		Core:      &config.CoreConfig{RequireEmailVerification: false},
+		RateLimit: &config.RateLimitModuleConfig{Disabled: true},
+		Migration: config.MigrationConfig{Auto: true},
+	})
+	require.NoError(t, err)
+	return authInstance, initAuth(t, authInstance)
+}

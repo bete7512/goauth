@@ -61,13 +61,14 @@ type SecurityConfig struct {
 	AuthStrategy         AuthStrategy
 
 	// JWTAlgorithm is the JWT signing algorithm. Default: HS256 (symmetric,
-	// uses JwtSecretKey). Set to RS256 or ES256 to use asymmetric keys —
-	// consumers (gateways, microservices) can then verify tokens via the
-	// public JWKS endpoint without sharing a secret.
+	// uses JwtSecretKey). Set to RS256, ES256 or an ML-DSA algorithm to use
+	// asymmetric keys — consumers (gateways, microservices) can then verify
+	// tokens via the public JWKS endpoint without sharing a secret.
 	JWTAlgorithm JWTAlgorithm
 
 	// JWTPrivateKeyPEM is the PEM-encoded private key used for signing.
-	// Required when JWTAlgorithm is RS256 or ES256. Takes precedence over JWTPrivateKeyFile.
+	// Required when JWTAlgorithm is asymmetric. Takes precedence over
+	// JWTPrivateKeyFile. An ML-DSA key is a PKCS#8 key holding the seed.
 	JWTPrivateKeyPEM []byte
 
 	// JWTPrivateKeyFile is a filesystem path to a PEM-encoded private key.

@@ -21,6 +21,9 @@ type Engine struct {
 	Interceptors types.AuthInterceptorRegistry
 	Tokens       models.TokenRepository
 	Sessions     models.SessionRepository
+	// Logger records why credentials could not be issued; the caller only
+	// sees an internal error. Optional.
+	Logger types.Logger
 }
 
 func (e *Engine) Complete(ctx context.Context, evidence types.AuthenticationEvidence) (types.AuthenticationResult, *types.GoAuthError) {
@@ -135,6 +138,9 @@ func (e *Engine) Complete(ctx context.Context, evidence types.AuthenticationEvid
 	}
 
 	if err != nil {
+		if e.Logger != nil {
+			e.Logger.Errorf("authentication: could not issue credentials: %v", err)
+		}
 		return types.AuthenticationResult{Status: types.Denied}, types.NewInternalError("failed to complete authentication").Wrap(err)
 	}
 	result.Status = types.Authenticated
@@ -152,5 +158,5 @@ func ForModule(deps config.ModuleDependencies, tokens models.TokenRepository, se
 	if strategy != "" {
 		cfg.Security.AuthStrategy = strategy
 	}
-	return &Engine{Config: cfg, Security: deps.SecurityManager, Interceptors: deps.AuthInterceptors, Tokens: tokens, Sessions: sessions}
+	return &Engine{Config: cfg, Security: deps.SecurityManager, Interceptors: deps.AuthInterceptors, Tokens: tokens, Sessions: sessions, Logger: deps.Logger}
 }
