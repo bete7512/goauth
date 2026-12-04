@@ -62,5 +62,9 @@ func DefaultRules() []config.RateLimitRuleConfig {
 		// budget is larger.
 		{Name: "idp_token_ip", ApplyTo: []types.RouteName{types.RouteIDPToken, types.RouteIDPUserInfo, types.RouteIDPUserInfoPost}, Key: types.RateLimitKeyIP, Limit: 300, Window: time.Minute},
 		{Name: "federation_ip", ApplyTo: []types.RouteName{types.RouteOAuthLogin, types.RouteOAuthCallback, types.RouteSAMLLogin, types.RouteSAMLACS, types.RoutePasskeysLoginBegin, types.RoutePasskeysRegisterBegin, types.RouteUILoginPasskeyBegin}, Key: types.RateLimitKeyIP, Limit: 60, Window: time.Minute},
+		// Every field of a GraphQL request also counts against its own
+		// route's rules; this bounds the parsing and validation work the
+		// endpoint itself does for one address.
+		{Name: "graphql_ip", ApplyTo: []types.RouteName{types.RouteGraphQL}, Key: types.RateLimitKeyIP, Limit: 300, Window: time.Minute},
 	}
 }

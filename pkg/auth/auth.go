@@ -227,29 +227,20 @@ func (a *Auth) Routes() []config.RouteInfo {
 	for i, route := range a.routes {
 		// Apply middlewares to route handler based on route's Middlewares attribute
 		// This applies both global middlewares and route-specific middlewares
-		handler := a.middlewareManager.ApplyWithRouteMiddlewares(route.Name, http.HandlerFunc(route.Handler), route.Middlewares)
+		handler := a.chain(route)
+		name := route.Name
 		guarded := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if !a.initialized.Load() {
 				http.Error(w, "authentication unavailable", http.StatusServiceUnavailable)
 				return
 			}
-			release, err := a.acquire(r.Context(), route.Name)
+			release, err := a.acquire(r.Context(), name)
 			if err != nil {
 				http.Error(w, "authentication capacity exceeded", http.StatusServiceUnavailable)
 				return
 			}
 			defer release()
-			start := time.Now()
-			if a.config.Observer != nil {
-				observed := &observedResponse{ResponseWriter: w}
-				w = observed
-				defer func() {
-					a.config.Observer.ObserveOperation(r.Context(), route.Name, time.Since(start), observed.status > 0 && observed.status < 400)
-				}()
-			}
-			r.Body = http.MaxBytesReader(w, r.Body, a.config.MaxRequestBodyBytes)
-			r = r.WithContext(context.WithValue(r.Context(), types.RouteNameKey, route.Name))
-			handler.ServeHTTP(w, r)
+			a.serveRoute(w, r, name, handler, &routeScope{base: r.Context()})
 		})
 
 		routesWithMiddleware[i] = config.RouteInfo{
@@ -380,6 +371,9 @@ func (a *Auth) Initialize(ctx context.Context) (initErr error) {
 
 	a.routes = a.buildRoutes()
 	if err := a.validateRoutes(); err != nil {
+		return err
+	}
+	if err := a.bindRoutes(ctx); err != nil {
 		return err
 	}
 

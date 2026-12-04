@@ -18,6 +18,7 @@ import (
 	"github.com/bete7512/goauth/pkg/config"
 	"github.com/bete7512/goauth/pkg/modules/admin"
 	"github.com/bete7512/goauth/pkg/modules/audit"
+	"github.com/bete7512/goauth/pkg/modules/graphql"
 	"github.com/bete7512/goauth/pkg/modules/invitation"
 	"github.com/bete7512/goauth/pkg/modules/magiclink"
 	"github.com/bete7512/goauth/pkg/modules/notification"
@@ -111,6 +112,21 @@ func main() {
 	if resendAPIKey == "" {
 		log.Fatal("RESEND_API_KEY is not set")
 	}
+	gql := graphql.New(&graphql.Config{
+		Path: "/graphql",
+		// The console, at {BasePath}/graphql/console, shows the schema, so it
+		// needs introspection too. Both are for development: leave them
+		// off where not everyone who can reach the endpoint may see the
+		// schema.
+		Introspection: true,
+		Console:       true,
+
+		// Rename a field, or leave routes out:
+		//   Names:   map[types.RouteName]string{"core.me": "viewer"},
+		//   Exclude: []types.RouteName{"admin.users.delete"},
+	})
+	authInstance.Use(gql)
+
 	mustUse(authInstance.Use(notification.New(
 		&notification.Config{
 			EnableWelcomeEmail:        true,
@@ -149,9 +165,7 @@ func main() {
 		UpdateAge:               30 * time.Minute,
 	})))
 
-	mustUse(authInstance.Use(organization.New(&organization.Config{
-		
-	})))
+	mustUse(authInstance.Use(organization.New(&organization.Config{})))
 	authInstance.Use(ui.New(
 		&ui.Config{
 			Path: "/admin",
@@ -166,6 +180,7 @@ func main() {
 			},
 		}),
 	)
+
 	authInstance.Use(rbac.New(&rbac.Config{}))
 	authInstance.Use(team.New(&team.Config{}))
 	// // csrf (HMAC-based double-submit cookie pattern)

@@ -255,6 +255,22 @@ These are the codes of the consent, grant and admin endpoints. The OpenID Connec
 | `ErrRBACScopeUnavailable` | `RBAC_SCOPE_UNAVAILABLE` | 400 Bad Request | Says why the scope cannot be used, such as "Organization roles are not enabled" |
 | `ErrRBACAssignmentRefused` | `RBAC_ASSIGNMENT_REFUSED` | 403 Forbidden | The reason given by the subscriber that refused the assignment |
 
+### GraphQL Errors
+
+They appear in `errors[].extensions.code` of a GraphQL response. A route's own error keeps the route's code.
+
+| Constant | Code | HTTP Status | Description |
+|---|---|---|---|
+| `ErrGraphQLBadRequest` | `GRAPHQL_BAD_REQUEST` | 400 Bad Request | Not one JSON object with a `query`, or no operation can be chosen |
+| `ErrGraphQLParseFailed` | `GRAPHQL_PARSE_FAILED` | 200 / 400 | The query does not parse or has too many tokens |
+| `ErrGraphQLValidationFailed` | `GRAPHQL_VALIDATION_FAILED` | 200 / 400 | The query does not validate, or asks for introspection while it is off |
+| `ErrGraphQLLimitExceeded` | `GRAPHQL_LIMIT_EXCEEDED` | 200 / 400 / 413 | A size, depth, field, routes-per-operation or answer-size limit was exceeded |
+| `ErrGraphQLInvalidArgument` | `GRAPHQL_INVALID_ARGUMENT` | 200 | A path argument was refused, or arguments could not make a request |
+| `ErrGraphQLResultInvalid` | `GRAPHQL_RESULT_INVALID` | 200 | A route answered something its OpenAPI document does not declare |
+| `ErrGraphQLRouteFailed` | `GRAPHQL_ROUTE_FAILED` | 200 | The route could not be run |
+
+200 / 400: a request that could not run is answered 400 with `Accept: application/graphql-response+json`, 200 with `application/json`.
+
 ### Verification Errors
 
 | Constant | Code | HTTP Status | Default Message |

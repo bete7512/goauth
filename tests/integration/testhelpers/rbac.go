@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/bete7512/goauth/pkg/adapters/stdhttp"
 	"github.com/bete7512/goauth/pkg/auth"
 	"github.com/bete7512/goauth/pkg/config"
 	"github.com/bete7512/goauth/pkg/models"
@@ -57,7 +56,7 @@ func SetupRBAC(t *testing.T, cfg *rbac.Config) *RBACEnv {
 	require.NoError(t, authInstance.Initialize(context.Background()))
 	t.Cleanup(func() { require.NoError(t, authInstance.Close()) })
 	mux := http.NewServeMux()
-	stdhttp.Register(mux, authInstance)
+	Register(t, mux, authInstance)
 	return &RBACEnv{Auth: authInstance, Authz: authz, Mux: mux, Store: store}
 }
 

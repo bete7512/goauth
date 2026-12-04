@@ -133,6 +133,7 @@ graph TD
     Core --> Audit["Audit"]
     Admin -.->|route middleware| Audit
     Core --> Notification["Notification delivery"]
+    Core --> GraphQL["GraphQL: one endpoint for every registered route"]
     CSRF["CSRF: no declared dependency"]
     Captcha["Captcha: no declared dependency"]
     style Core fill:#4CAF50,color:#fff

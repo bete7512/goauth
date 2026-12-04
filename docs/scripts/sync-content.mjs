@@ -240,6 +240,7 @@ export function syncContent() {
         "team",
         "rbac",
         "ui",
+        "graphql",
         "...",
       ],
     },

@@ -25,6 +25,7 @@ import (
 	"github.com/bete7512/goauth/pkg/modules/audit"
 	"github.com/bete7512/goauth/pkg/modules/captcha"
 	"github.com/bete7512/goauth/pkg/modules/csrf"
+	"github.com/bete7512/goauth/pkg/modules/graphql"
 	"github.com/bete7512/goauth/pkg/modules/idp"
 	"github.com/bete7512/goauth/pkg/modules/invitation"
 	"github.com/bete7512/goauth/pkg/modules/magiclink"
@@ -96,6 +97,9 @@ func verify(dir, strategy string) ([]route, error) {
 		// Organizations and Teams are on so that the organization and team
 		// role routes are checked too.
 		rbac.New(&rbac.Config{Organizations: true, Teams: true}),
+		// Its schema covers every module above; a field name collision
+		// between them fails Initialize.
+		graphql.New(&config.GraphQLModuleConfig{Introspection: true, Console: true}),
 	} {
 		if err := a.Use(module); err != nil {
 			return nil, err

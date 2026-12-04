@@ -286,6 +286,7 @@ Each module brings its own routes, tables, migrations and OpenAPI spec.
 | **Connecting** | | | |
 | [Notification](https://goauth.beteg.dev/docs/modules/notification) | Email and SMS through Resend, SendGrid, SMTP or Twilio, with branded templates. | Stable | ✓ |
 | [Identity Provider](https://goauth.beteg.dev/docs/modules/idp) | OpenID Connect provider: other applications sign users in with your accounts, on a built-in sign-in and consent page. | Experimental | ✓ |
+| [GraphQL](https://goauth.beteg.dev/docs/modules/graphql) | One GraphQL endpoint for every route of the registered modules, with the same checks, rate limits and hooks as REST. | Experimental | ✓ |
 
 - **Experimental** modules work and are tested, but their API and schema may change before 1.0.
 - **Released ✓**: in `v0.3.0`. To try what is merged but not yet released: `go get github.com/bete7512/goauth@main`.

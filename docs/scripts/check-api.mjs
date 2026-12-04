@@ -83,6 +83,7 @@ try {
     rbac: "pkg/modules/rbac",
     team: "pkg/modules/team",
     ui: "pkg/modules/ui",
+    graphql: "pkg/modules/graphql",
   };
   const supplied = {
     ctx: "context.Context",

@@ -20,7 +20,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error
           content:
@@ -60,7 +65,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthResponse'
+                  message:
+                    type: string
         '302':
           description: Redirect to CallbackURL with tokens in URL fragment (when CallbackURL is configured)
         '400':
@@ -97,7 +107,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthResponse'
+                  message:
+                    type: string
         '400':
           description: Invalid email or code
           content:
@@ -128,7 +143,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error
           content:
@@ -174,6 +194,27 @@ components:
           format: int64
         message:
           type: string
+        challenges:
+          type: array
+          description: Steps the user still has to complete, when there are any
+          items:
+            $ref: '#/components/schemas/LoginChallenge'
+        data:
+          type: object
+          additionalProperties: true
+          description: Extra data added by the application's hooks
+
+    LoginChallenge:
+      type: object
+      properties:
+        type:
+          type: string
+          description: The kind of step required
+        data:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: What the client needs to complete the step
 
     UserDTO:
       type: object
@@ -206,6 +247,7 @@ components:
         updated_at:
           type: string
           format: date-time
+          nullable: true
         last_login_at:
           type: string
           format: date-time
@@ -222,9 +264,11 @@ components:
         data:
           type: object
           properties:
-            status_code:
-              type: integer
             code:
               type: string
+              description: Machine-readable error code
             message:
               type: string
+              description: Human-readable error message
+            details:
+              description: Extra information about the error, when there is any

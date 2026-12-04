@@ -19,7 +19,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error
           content:
@@ -47,7 +52,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDTO'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UserDTO'
+                  message:
+                    type: string
         '401':
           description: Not authenticated
           content:
@@ -75,7 +85,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error
           content:
@@ -102,7 +117,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error or invalid token/code
           content:
@@ -142,7 +162,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error
           content:
@@ -169,7 +194,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error
           content:
@@ -204,7 +234,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Invalid or expired token
           content:
@@ -232,7 +267,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error
           content:
@@ -259,7 +299,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error
           content:
@@ -286,7 +331,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Invalid or expired code
           content:
@@ -323,7 +373,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDTO'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UserDTO'
+                  message:
+                    type: string
         '400':
           description: Validation error
           content:
@@ -359,7 +414,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MessageResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MessageResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error or invalid old password
           content:
@@ -393,7 +453,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CheckAvailabilityResponse'
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CheckAvailabilityResponse'
+                  message:
+                    type: string
         '400':
           description: Validation error (missing field, multiple fields, or invalid format)
           content:
@@ -454,7 +519,15 @@ components:
           type: string
           example: John Doe
           description: Full name
-        phone:
+        first_name:
+          type: string
+          example: John
+          description: First name
+        last_name:
+          type: string
+          example: Doe
+          description: Last name
+        phone_number:
           type: string
           pattern: '^\+[1-9]\d{1,14}$'
           example: +1234567890
@@ -609,7 +682,7 @@ components:
     AuthResponse:
       type: object
       properties:
-        token:
+        access_token:
           type: string
           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
           description: JWT access token
@@ -625,8 +698,30 @@ components:
           description: Token expiration time in seconds
         message:
           type: string
-          example: Login successful
+          example: Signup successful
           description: Success message
+        challenges:
+          type: array
+          description: Steps the user still has to complete, when there are any
+          items:
+            $ref: '#/components/schemas/LoginChallenge'
+        data:
+          type: object
+          additionalProperties: true
+          description: Extra data added by the application's hooks
+
+    LoginChallenge:
+      type: object
+      properties:
+        type:
+          type: string
+          example: email_verification
+          description: The kind of step required
+        data:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: What the client needs to complete the step
 
     UserDTO:
       type: object
@@ -649,12 +744,20 @@ components:
           type: string
           example: John Doe
           description: Full name
+        first_name:
+          type: string
+          example: John
+          description: First name
+        last_name:
+          type: string
+          example: Doe
+          description: Last name
         avatar:
           type: string
           format: uri
           example: https://example.com/avatar.jpg
           description: Avatar image URL
-        phone:
+        phone_number:
           type: string
           example: +1234567890
           description: Phone number
@@ -666,7 +769,7 @@ components:
           type: boolean
           example: true
           description: Email verification status
-        phone_verified:
+        phone_number_verified:
           type: boolean
           example: false
           description: Phone verification status
@@ -678,8 +781,14 @@ components:
         updated_at:
           type: string
           format: date-time
+          nullable: true
           example: "2023-01-01T00:00:00Z"
           description: Last update timestamp
+        last_login_at:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+          description: Last sign-in timestamp
 
     MessageResponse:
       type: object
@@ -688,26 +797,23 @@ components:
           type: string
           example: Operation completed successfully
           description: Response message
-        success:
-          type: boolean
-          example: true
-          description: Operation success status
 
     ErrorResponse:
       type: object
       properties:
-        error:
-          type: string
-          example: Validation failed
-          description: Error message
-        message:
-          type: string
-          example: Additional error details
-          description: Additional error information
-        code:
-          type: integer
-          example: 400
-          description: HTTP status code
+        data:
+          type: object
+          properties:
+            code:
+              type: string
+              example: INVALID_REQUEST_BODY
+              description: Machine-readable error code
+            message:
+              type: string
+              example: invalid email format
+              description: Human-readable error message
+            details:
+              description: Extra information about the error, when there is any
 
     CheckAvailabilityResponse:
       type: object

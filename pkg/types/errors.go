@@ -174,6 +174,16 @@ const (
 	// code of their own, such as a linked account or a passkey.
 	ErrNotFound ErrorCode = "NOT_FOUND"
 
+	// GraphQL errors. They appear in a GraphQL error's extensions.code; an
+	// error a route answers keeps that route's own code.
+	ErrGraphQLBadRequest       ErrorCode = "GRAPHQL_BAD_REQUEST"
+	ErrGraphQLParseFailed      ErrorCode = "GRAPHQL_PARSE_FAILED"
+	ErrGraphQLValidationFailed ErrorCode = "GRAPHQL_VALIDATION_FAILED"
+	ErrGraphQLLimitExceeded    ErrorCode = "GRAPHQL_LIMIT_EXCEEDED"
+	ErrGraphQLInvalidArgument  ErrorCode = "GRAPHQL_INVALID_ARGUMENT"
+	ErrGraphQLResultInvalid    ErrorCode = "GRAPHQL_RESULT_INVALID"
+	ErrGraphQLRouteFailed      ErrorCode = "GRAPHQL_ROUTE_FAILED"
+
 	// unknown error
 	ErrUnknown ErrorCode = "UNKNOWN_ERROR"
 

@@ -464,17 +464,6 @@ components:
                     type: boolean
                 avatar:
                     type: string
-                ban_reason:
-                    description: The administrators' note on why; not shown to the user
-                    type: string
-                banned_at:
-                    description: When an administrator banned the user; absent when not banned
-                    format: date-time
-                    type: string
-                banned_until:
-                    description: When the ban ends by itself; absent for a ban that lasts until lifted
-                    format: date-time
-                    type: string
                 created_at:
                     format: date-time
                     type: string
@@ -502,6 +491,9 @@ components:
                     type: string
                 phone_number_verified:
                     type: boolean
+                token_version:
+                    description: Incremented when the user's credentials are revoked; tokens issued before carry an older version
+                    type: integer
                 updated_at:
                     format: date-time
                     nullable: true
@@ -518,6 +510,8 @@ components:
                 email:
                     format: email
                     type: string
+                email_verified:
+                    type: boolean
                 first_name:
                     type: string
                 is_super_admin:
@@ -528,6 +522,8 @@ components:
                     type: string
                 phone_number:
                     type: string
+                phone_number_verified:
+                    type: boolean
                 username:
                     type: string
             type: object
@@ -563,11 +559,6 @@ components:
                 metadata:
                     description: JSON metadata
                     example: '{"ip": "192.168.1.1", "user_agent": "Mozilla/5.0..."}'
-                    type: string
-                organization_id:
-                    description: Organization context (future use)
-                    format: uuid
-                    nullable: true
                     type: string
                 severity:
                     default: info
@@ -621,21 +612,30 @@ components:
             type: object
         CoreAuthResponse:
             properties:
+                access_token:
+                    description: JWT access token
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                    type: string
+                challenges:
+                    description: Steps the user still has to complete, when there are any
+                    items:
+                        $ref: '#/components/schemas/CoreLoginChallenge'
+                    type: array
+                data:
+                    additionalProperties: true
+                    description: Extra data added by the application's hooks
+                    type: object
                 expires_in:
                     description: Token expiration time in seconds
                     example: 3600
                     type: integer
                 message:
                     description: Success message
-                    example: Login successful
+                    example: Signup successful
                     type: string
                 refresh_token:
                     description: Refresh token
                     example: def456ghi789
-                    type: string
-                token:
-                    description: JWT access token
-                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
                     type: string
                 user:
                     $ref: '#/components/schemas/CoreUserDTO'
@@ -690,18 +690,19 @@ components:
             type: object
         CoreErrorResponse:
             properties:
-                code:
-                    description: HTTP status code
-                    example: 400
-                    type: integer
-                error:
-                    description: Error message
-                    example: Validation failed
-                    type: string
-                message:
-                    description: Additional error information
-                    example: Additional error details
-                    type: string
+                data:
+                    properties:
+                        code:
+                            description: Machine-readable error code
+                            example: INVALID_REQUEST_BODY
+                            type: string
+                        details:
+                            description: Extra information about the error, when there is any
+                        message:
+                            description: Human-readable error message
+                            example: invalid email format
+                            type: string
+                    type: object
             type: object
         CoreForgotPasswordRequest:
             properties:
@@ -756,6 +757,18 @@ components:
                         $ref: '#/components/schemas/CoreJWK'
                     type: array
             type: object
+        CoreLoginChallenge:
+            properties:
+                data:
+                    additionalProperties: true
+                    description: What the client needs to complete the step
+                    nullable: true
+                    type: object
+                type:
+                    description: The kind of step required
+                    example: email_verification
+                    type: string
+            type: object
         CoreLoginRequest:
             properties:
                 email:
@@ -780,10 +793,6 @@ components:
                     description: Response message
                     example: Operation completed successfully
                     type: string
-                success:
-                    description: Operation success status
-                    example: true
-                    type: boolean
             type: object
         CoreResetPasswordRequest:
             properties:
@@ -840,6 +849,14 @@ components:
                     example: user@example.com
                     format: email
                     type: string
+                first_name:
+                    description: First name
+                    example: John
+                    type: string
+                last_name:
+                    description: Last name
+                    example: Doe
+                    type: string
                 name:
                     description: Full name
                     example: John Doe
@@ -849,7 +866,7 @@ components:
                     example: securePassword123
                     minLength: 8
                     type: string
-                phone:
+                phone_number:
                     description: Phone number in E.164 format
                     example: 1234567890
                     pattern: ^\+[1-9]\d{1,14}$
@@ -906,20 +923,33 @@ components:
                     description: Email verification status
                     example: true
                     type: boolean
+                first_name:
+                    description: First name
+                    example: John
+                    type: string
                 id:
                     description: User unique identifier
                     example: 123e4567-e89b-12d3-a456-426614174000
                     format: uuid
                     type: string
+                last_login_at:
+                    description: Last sign-in timestamp
+                    example: "2023-01-01T00:00:00Z"
+                    format: date-time
+                    type: string
+                last_name:
+                    description: Last name
+                    example: Doe
+                    type: string
                 name:
                     description: Full name
                     example: John Doe
                     type: string
-                phone:
+                phone_number:
                     description: Phone number
                     example: 1234567890
                     type: string
-                phone_verified:
+                phone_number_verified:
                     description: Phone verification status
                     example: false
                     type: boolean
@@ -927,6 +957,7 @@ components:
                     description: Last update timestamp
                     example: "2023-01-01T00:00:00Z"
                     format: date-time
+                    nullable: true
                     type: string
                 username:
                     description: Username
@@ -969,6 +1000,75 @@ components:
                             example: Failed to generate CSRF token
                             type: string
                     type: object
+            type: object
+        GraphqlGraphQLError:
+            properties:
+                extensions:
+                    properties:
+                        code:
+                            description: |
+                                The route's own error code, or one of GRAPHQL_BAD_REQUEST,
+                                GRAPHQL_PARSE_FAILED, GRAPHQL_VALIDATION_FAILED,
+                                GRAPHQL_LIMIT_EXCEEDED, GRAPHQL_INVALID_ARGUMENT,
+                                GRAPHQL_RESULT_INVALID, GRAPHQL_ROUTE_FAILED.
+                            type: string
+                        details: {}
+                        retry_after:
+                            description: Seconds to wait, when the route was rate limited.
+                            type: integer
+                        status:
+                            description: The HTTP status the route answered.
+                            type: integer
+                    type: object
+                locations:
+                    items:
+                        properties:
+                            column:
+                                type: integer
+                            line:
+                                type: integer
+                        type: object
+                    type: array
+                message:
+                    type: string
+                path:
+                    items: {}
+                    type: array
+            required:
+                - message
+            type: object
+        GraphqlGraphQLRequest:
+            additionalProperties: false
+            properties:
+                extensions:
+                    additionalProperties: true
+                    description: Accepted and ignored.
+                    nullable: true
+                    type: object
+                operationName:
+                    description: The operation to run when the document has several.
+                    nullable: true
+                    type: string
+                query:
+                    description: The GraphQL document. At most 16 KiB by default.
+                    type: string
+                variables:
+                    additionalProperties: true
+                    nullable: true
+                    type: object
+            required:
+                - query
+            type: object
+        GraphqlGraphQLResponse:
+            properties:
+                data:
+                    additionalProperties: true
+                    nullable: true
+                    type: object
+                errors:
+                    items:
+                        $ref: '#/components/schemas/GraphqlGraphQLError'
+                    type: array
             type: object
         IdpClient:
             properties:
@@ -1507,6 +1607,15 @@ components:
             properties:
                 access_token:
                     type: string
+                challenges:
+                    description: Steps the user still has to complete, when there are any
+                    items:
+                        $ref: '#/components/schemas/MagiclinkLoginChallenge'
+                    type: array
+                data:
+                    additionalProperties: true
+                    description: Extra data added by the application's hooks
+                    type: object
                 expires_in:
                     format: int64
                     type: integer
@@ -1522,12 +1631,25 @@ components:
                 data:
                     properties:
                         code:
+                            description: Machine-readable error code
                             type: string
+                        details:
+                            description: Extra information about the error, when there is any
                         message:
+                            description: Human-readable error message
                             type: string
-                        status_code:
-                            type: integer
                     type: object
+            type: object
+        MagiclinkLoginChallenge:
+            properties:
+                data:
+                    additionalProperties: true
+                    description: What the client needs to complete the step
+                    nullable: true
+                    type: object
+                type:
+                    description: The kind of step required
+                    type: string
             type: object
         MagiclinkMagicLinkSendRequest:
             properties:
@@ -1587,6 +1709,7 @@ components:
                     type: boolean
                 updated_at:
                     format: date-time
+                    nullable: true
                     type: string
                 username:
                     type: string
@@ -1929,14 +2052,24 @@ components:
         OrganizationUserSummary:
             description: User info returned with member data (password hash excluded)
             properties:
+                active:
+                    type: boolean
                 avatar:
-                    nullable: true
+                    type: string
+                created_at:
+                    format: date-time
                     type: string
                 email:
                     format: email
                     type: string
+                email_verified:
+                    type: boolean
+                first_name:
+                    type: string
                 id:
                     format: uuid
+                    type: string
+                last_name:
                     type: string
                 name:
                     type: string
@@ -1947,6 +2080,15 @@ components:
             properties:
                 access_token:
                     type: string
+                challenges:
+                    description: Steps the user still has to complete, when there are any
+                    items:
+                        $ref: '#/components/schemas/PasskeysLoginChallenge'
+                    type: array
+                data:
+                    additionalProperties: true
+                    description: Extra data added by the application's hooks
+                    type: object
                 expires_in:
                     format: int64
                     type: integer
@@ -1955,7 +2097,7 @@ components:
                 refresh_token:
                     type: string
                 user:
-                    type: object
+                    $ref: '#/components/schemas/PasskeysUserDTO'
             type: object
         PasskeysBeginLoginResponse:
             properties:
@@ -1998,6 +2140,17 @@ components:
                 - challenge_token
                 - credential_response
             type: object
+        PasskeysLoginChallenge:
+            properties:
+                data:
+                    additionalProperties: true
+                    description: What the client needs to complete the step
+                    nullable: true
+                    type: object
+                type:
+                    description: The kind of step required
+                    type: string
+            type: object
         PasskeysPasskeySummary:
             properties:
                 created_at:
@@ -2021,6 +2174,41 @@ components:
                     type: string
             required:
                 - name
+            type: object
+        PasskeysUserDTO:
+            properties:
+                active:
+                    type: boolean
+                avatar:
+                    type: string
+                created_at:
+                    format: date-time
+                    type: string
+                email:
+                    type: string
+                email_verified:
+                    type: boolean
+                first_name:
+                    type: string
+                id:
+                    type: string
+                last_login_at:
+                    format: date-time
+                    type: string
+                last_name:
+                    type: string
+                name:
+                    type: string
+                phone_number:
+                    type: string
+                phone_number_verified:
+                    type: boolean
+                updated_at:
+                    format: date-time
+                    nullable: true
+                    type: string
+                username:
+                    type: string
             type: object
         RatelimitRateLimitError:
             description: Error envelope returned with HTTP 429 when a rate-limit rule rejects a request.
@@ -2055,6 +2243,7 @@ components:
                     enum:
                         - global
                         - org
+                        - team
                     type: string
                 user_id:
                     format: uuid
@@ -2115,10 +2304,11 @@ components:
                 name:
                     type: string
                 scope:
-                    description: Where the role is held. A global role also applies inside every organization.
+                    description: Where the role is held. A global role also applies inside every organization; a team role (Config.Teams) applies in the team and every team beneath it.
                     enum:
                         - global
                         - org
+                        - team
                     type: string
                 system:
                     type: boolean
@@ -2167,6 +2357,7 @@ components:
                     enum:
                         - global
                         - org
+                        - team
                     type: string
                 system:
                     description: True for roles defined in code, which cannot be changed through the API
@@ -2242,6 +2433,7 @@ components:
                     enum:
                         - global
                         - org
+                        - team
                     type: string
                 user_id:
                     format: uuid
@@ -2365,29 +2557,30 @@ components:
                     type: string
             type: object
         StatelessAuthResponse:
+            description: |
+                The issued credentials, or, when another step is required (for
+                example a two-factor code), only `challenges`.
             properties:
+                access_token:
+                    type: string
+                challenges:
+                    description: Login challenges (e.g. 2FA) if any
+                    items:
+                        $ref: '#/components/schemas/StatelessLoginChallenge'
+                    type: array
                 data:
-                    properties:
-                        access_token:
-                            type: string
-                        challenges:
-                            description: Login challenges (e.g. 2FA) if any
-                            items:
-                                type: object
-                            type: array
-                        expires_in:
-                            description: Token lifetime in seconds
-                            type: integer
-                        message:
-                            type: string
-                        refresh_token:
-                            type: string
-                        user:
-                            $ref: '#/components/schemas/StatelessUserDTO'
+                    additionalProperties: true
+                    description: Extra data added by the application's hooks
                     type: object
-                success:
-                    example: true
-                    type: boolean
+                expires_in:
+                    description: Token lifetime in seconds
+                    type: integer
+                message:
+                    type: string
+                refresh_token:
+                    type: string
+                user:
+                    $ref: '#/components/schemas/StatelessUserDTO'
             type: object
         StatelessErrorResponse:
             properties:
@@ -2396,21 +2589,29 @@ components:
                         code:
                             example: INVALID_CREDENTIALS
                             type: string
+                        details:
+                            description: Extra information about the error, when there is any
                         message:
                             example: Invalid email or password
                             type: string
                     type: object
-                success:
-                    example: false
-                    type: boolean
+            type: object
+        StatelessLoginChallenge:
+            properties:
+                data:
+                    additionalProperties: true
+                    description: What the client needs to complete the step
+                    nullable: true
+                    type: object
+                type:
+                    description: The kind of step required
+                    example: two_factor
+                    type: string
             type: object
         StatelessMessageResponse:
             properties:
-                data:
-                    properties:
-                        message:
-                            type: string
-                    type: object
+                message:
+                    type: string
                 success:
                     type: boolean
             type: object
@@ -2418,6 +2619,8 @@ components:
             properties:
                 active:
                     type: boolean
+                avatar:
+                    type: string
                 created_at:
                     format: date-time
                     type: string
@@ -2425,9 +2628,24 @@ components:
                     type: string
                 email_verified:
                     type: boolean
+                first_name:
+                    type: string
                 id:
                     type: string
+                last_login_at:
+                    format: date-time
+                    type: string
+                last_name:
+                    type: string
                 name:
+                    type: string
+                phone_number:
+                    type: string
+                phone_number_verified:
+                    type: boolean
+                updated_at:
+                    format: date-time
+                    nullable: true
                     type: string
                 username:
                     type: string
@@ -2530,17 +2748,30 @@ components:
             type: object
         TwofactorErrorResponse:
             properties:
-                code:
-                    description: HTTP status code
-                    example: 401
-                    type: integer
-                error:
-                    description: Error message
-                    example: Invalid code
-                    type: string
-                message:
-                    description: Additional error information
-                    example: The provided verification code is invalid
+                data:
+                    properties:
+                        code:
+                            description: Machine-readable error code
+                            example: INVALID_2FA_CODE
+                            type: string
+                        details:
+                            description: Extra information about the error, when there is any
+                        message:
+                            description: Human-readable error message
+                            example: The provided verification code is invalid
+                            type: string
+                    type: object
+            type: object
+        TwofactorLoginChallenge:
+            properties:
+                data:
+                    additionalProperties: true
+                    description: What the client needs to complete the step
+                    nullable: true
+                    type: object
+                type:
+                    description: The kind of step required
+                    example: two_factor
                     type: string
             type: object
         TwofactorMessageResponse:
@@ -2549,41 +2780,33 @@ components:
                     description: Response message
                     example: Two-factor authentication enabled successfully
                     type: string
-                success:
-                    description: Operation success status
-                    example: true
-                    type: boolean
             type: object
         TwofactorTwoFactorAuthResponse:
+            description: |
+                The credentials issued once the code is accepted, or, when another
+                step is still required, only `challenges`.
             properties:
                 access_token:
                     description: JWT access token
                     type: string
+                challenges:
+                    description: Steps the user still has to complete, when there are any
+                    items:
+                        $ref: '#/components/schemas/TwofactorLoginChallenge'
+                    nullable: true
+                    type: array
                 expires_in:
                     description: Access token TTL in seconds
-                    example: 2592000
+                    example: 900
                     type: integer
-                message:
-                    example: 2FA verification successful - tokens issued
-                    type: string
                 refresh_token:
                     description: Refresh token
                     type: string
                 session_id:
-                    description: Session ID (session-based auth only)
-                    format: uuid
+                    description: Session ID (session-based auth only; empty otherwise)
                     type: string
                 user:
-                    properties:
-                        email:
-                            format: email
-                            type: string
-                        id:
-                            format: uuid
-                            type: string
-                        name:
-                            type: string
-                    type: object
+                    $ref: '#/components/schemas/TwofactorTwoFactorUser'
             type: object
         TwofactorTwoFactorSetupResponse:
             properties:
@@ -2616,17 +2839,58 @@ components:
                     example: true
                     type: boolean
                 method:
-                    description: 2FA method being used
-                    enum:
-                        - totp
-                        - sms
-                        - email
+                    description: The 2FA method in use ("totp"), empty when 2FA is not enabled
                     example: totp
                     type: string
-                verified:
-                    description: Whether 2FA has been verified
-                    example: true
+            type: object
+        TwofactorTwoFactorUser:
+            description: The signed-in user
+            properties:
+                active:
                     type: boolean
+                avatar:
+                    type: string
+                ban_reason:
+                    type: string
+                banned_at:
+                    format: date-time
+                    type: string
+                banned_until:
+                    format: date-time
+                    type: string
+                created_at:
+                    format: date-time
+                    type: string
+                email:
+                    format: email
+                    type: string
+                email_verified:
+                    type: boolean
+                first_name:
+                    type: string
+                id:
+                    format: uuid
+                    type: string
+                is_super_admin:
+                    type: boolean
+                last_login_at:
+                    format: date-time
+                    nullable: true
+                    type: string
+                last_name:
+                    type: string
+                name:
+                    type: string
+                phone_number:
+                    type: string
+                phone_number_verified:
+                    type: boolean
+                updated_at:
+                    format: date-time
+                    nullable: true
+                    type: string
+                username:
+                    type: string
             type: object
         TwofactorTwoFactorVerifyLoginRequest:
             properties:
@@ -2725,7 +2989,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/TwofactorMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/TwofactorMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: 2FA disabled successfully
                 "400":
                     content:
@@ -2753,7 +3022,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/TwofactorTwoFactorSetupResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/TwofactorTwoFactorSetupResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: 2FA setup initiated successfully
                 "401":
                     content:
@@ -2781,7 +3055,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/TwofactorTwoFactorStatusResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/TwofactorTwoFactorStatusResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: 2FA status retrieved successfully
                 "401":
                     content:
@@ -2809,7 +3088,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/TwofactorMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/TwofactorMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: 2FA enabled successfully
                 "400":
                     content:
@@ -2847,7 +3131,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/TwofactorTwoFactorAuthResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/TwofactorTwoFactorAuthResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: 2FA verified — authentication tokens issued
                 "400":
                     content:
@@ -3292,6 +3581,12 @@ paths:
                         application/json:
                             schema:
                                 properties:
+                                    data:
+                                        properties:
+                                            message:
+                                                example: User deleted successfully
+                                                type: string
+                                        type: object
                                     message:
                                         type: string
                                 type: object
@@ -3381,7 +3676,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Password changed successfully
                 "400":
                     content:
@@ -3445,7 +3745,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Password reset instructions sent (always succeeds to prevent user enumeration)
                 "400":
                     content:
@@ -3458,6 +3763,68 @@ paths:
             summary: Request password reset
             tags:
                 - Core Authentication Module Docs
+    /graphql:
+        post:
+            description: |
+                Runs one GraphQL operation. The body is one JSON object; batches are
+                refused. A query may call at most 10 routes and a mutation 1 by
+                default. Errors a route answers keep its code in
+                `errors[].extensions.code`, with `status`, `details` and `retry_after`
+                when the route gave them. Cookies the routes set are set on this
+                response.
+            operationId: graphqlExecute
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/GraphqlGraphQLRequest'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/graphql-response+json:
+                            schema:
+                                $ref: '#/components/schemas/GraphqlGraphQLResponse'
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GraphqlGraphQLResponse'
+                    description: |
+                        The result. Field errors are in `errors` next to `data`; with
+                        `Accept: application/json` a request that could not run is also
+                        answered 200, with `errors` only.
+                "400":
+                    content:
+                        application/graphql-response+json:
+                            schema:
+                                $ref: '#/components/schemas/GraphqlGraphQLResponse'
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GraphqlGraphQLResponse'
+                    description: |
+                        The request is malformed, or (with
+                        `Accept: application/graphql-response+json`) it could not be parsed
+                        or validated.
+                "413":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GraphqlGraphQLResponse'
+                    description: The request body is too large.
+                "415":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GraphqlGraphQLResponse'
+                    description: The request is not application/json.
+                "503":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GraphqlGraphQLResponse'
+                    description: The schema is not ready, or the server is at capacity.
+            summary: Run a GraphQL request
+            tags:
+                - GraphQL
     /invitations:
         get:
             description: List invitations sent by the authenticated user with pagination and filtering
@@ -3566,9 +3933,6 @@ paths:
                         application/json:
                             schema:
                                 properties:
-                                    data:
-                                        nullable: true
-                                        type: object
                                     message:
                                         nullable: true
                                         type: string
@@ -3631,9 +3995,6 @@ paths:
                         application/json:
                             schema:
                                 properties:
-                                    data:
-                                        nullable: true
-                                        type: object
                                     message:
                                         nullable: true
                                         type: string
@@ -3685,7 +4046,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreCheckAvailabilityResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreCheckAvailabilityResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Availability check completed
                 "400":
                     content:
@@ -3725,7 +4091,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/StatelessAuthResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/StatelessAuthResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Login successful
                 "401":
                     content:
@@ -3750,7 +4121,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/StatelessMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/StatelessMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Logout successful
                 "401":
                     content:
@@ -3777,7 +4153,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/MagiclinkMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/MagiclinkMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Magic link resent
                 "400":
                     content:
@@ -3806,7 +4187,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/MagiclinkMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/MagiclinkMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Magic link sent (generic message regardless of whether the email exists)
                 "400":
                     content:
@@ -3841,7 +4227,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/MagiclinkAuthResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/MagiclinkAuthResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Token verified, auth tokens returned
                     headers:
                         Set-Cookie:
@@ -3878,7 +4269,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/MagiclinkAuthResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/MagiclinkAuthResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Code verified, auth tokens returned
                     headers:
                         Set-Cookie:
@@ -3908,7 +4304,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreUserDTO'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreUserDTO'
+                                    message:
+                                        type: string
+                                type: object
                     description: User information retrieved
                 "401":
                     content:
@@ -4719,9 +5120,6 @@ paths:
                         application/json:
                             schema:
                                 properties:
-                                    data:
-                                        nullable: true
-                                        type: object
                                     message:
                                         nullable: true
                                         type: string
@@ -4875,9 +5273,6 @@ paths:
                         application/json:
                             schema:
                                 properties:
-                                    data:
-                                        nullable: true
-                                        type: object
                                     message:
                                         nullable: true
                                         type: string
@@ -5001,9 +5396,6 @@ paths:
                         application/json:
                             schema:
                                 properties:
-                                    data:
-                                        nullable: true
-                                        type: object
                                     message:
                                         nullable: true
                                         type: string
@@ -5066,9 +5458,6 @@ paths:
                         application/json:
                             schema:
                                 properties:
-                                    data:
-                                        nullable: true
-                                        type: object
                                     message:
                                         nullable: true
                                         type: string
@@ -5252,6 +5641,14 @@ paths:
                 - $ref: '#/components/parameters/RbacRoleKey'
             responses:
                 "200":
+                    content:
+                        application/json:
+                            schema:
+                                description: An empty envelope; the role is gone.
+                                properties:
+                                    message:
+                                        type: string
+                                type: object
                     description: Role deleted
                 "401":
                     description: Authentication required
@@ -5414,6 +5811,19 @@ paths:
             description: Deletes a team and its memberships. A team with teams beneath it is refused (TEAM_HAS_SUBTEAMS).
             responses:
                 "200":
+                    content:
+                        application/json:
+                            schema:
+                                properties:
+                                    data:
+                                        properties:
+                                            message:
+                                                example: team deleted
+                                                type: string
+                                        type: object
+                                    message:
+                                        type: string
+                                type: object
                     description: Team deleted
                 "403":
                     description: The caller cannot manage where the team sits
@@ -5556,6 +5966,19 @@ paths:
             description: Leads remove members; any member may remove themselves.
             responses:
                 "200":
+                    content:
+                        application/json:
+                            schema:
+                                properties:
+                                    data:
+                                        properties:
+                                            message:
+                                                example: member removed
+                                                type: string
+                                        type: object
+                                    message:
+                                        type: string
+                                type: object
                     description: Member removed
                 "404":
                     description: Not a member of the team
@@ -5589,6 +6012,19 @@ paths:
                 required: true
             responses:
                 "200":
+                    content:
+                        application/json:
+                            schema:
+                                properties:
+                                    data:
+                                        properties:
+                                            message:
+                                                example: role changed
+                                                type: string
+                                        type: object
+                                    message:
+                                        type: string
+                                type: object
                     description: Role changed
                 "404":
                     description: Not a member of the team (TEAM_MEMBER_NOT_FOUND)
@@ -5803,9 +6239,6 @@ paths:
                         application/json:
                             schema:
                                 properties:
-                                    data:
-                                        nullable: true
-                                        type: object
                                     message:
                                         nullable: true
                                         type: string
@@ -6055,7 +6488,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreUserDTO'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreUserDTO'
+                                    message:
+                                        type: string
+                                type: object
                     description: Profile updated successfully
                 "400":
                     content:
@@ -6191,6 +6629,14 @@ paths:
                 - $ref: '#/components/parameters/RbacRoleKey'
             responses:
                 "200":
+                    content:
+                        application/json:
+                            schema:
+                                description: An empty envelope; the role is gone.
+                                properties:
+                                    message:
+                                        type: string
+                                type: object
                     description: Role deleted
                 "401":
                     description: Authentication required
@@ -6327,18 +6773,24 @@ paths:
                         schema:
                             properties:
                                 refresh_token:
-                                    description: JWT refresh token from login or previous refresh
+                                    description: Refresh token from login or previous refresh
                                     type: string
-                            required:
-                                - refresh_token
                             type: object
-                required: true
+                description: |
+                    Optional when the refresh token is sent as the refresh cookie or as a
+                    Bearer token; a body token that differs from the cookie is rejected.
+                required: false
             responses:
                 "200":
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/StatelessAuthResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/StatelessAuthResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Tokens refreshed
                 "401":
                     content:
@@ -6363,7 +6815,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Verification email resent
                 "400":
                     content:
@@ -6390,7 +6847,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Verification SMS resent
                 "400":
                     content:
@@ -6417,7 +6879,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Password reset successfully
                 "400":
                     content:
@@ -6589,7 +7056,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Verification email sent (always succeeds to prevent user enumeration)
                 "400":
                     content:
@@ -6616,7 +7088,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Verification SMS sent (always succeeds to prevent user enumeration)
                 "400":
                     content:
@@ -6643,7 +7120,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreAuthResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreAuthResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: User created successfully
                 "400":
                     content:
@@ -6678,7 +7160,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Email verified (JSON fallback when no frontend config)
                 "302":
                     description: Redirects to frontend verify-email page with status query parameter
@@ -6711,7 +7198,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CoreMessageResponse'
+                                properties:
+                                    data:
+                                        $ref: '#/components/schemas/CoreMessageResponse'
+                                    message:
+                                        type: string
+                                type: object
                     description: Phone verified successfully
                 "400":
                     content:
@@ -6742,6 +7234,8 @@ tags:
       name: Audit Logs
     - description: Core Authentication Module API Documentation - Handles user authentication, profile management, email/phone verification, password recovery, and account operations
       name: Core Authentication Module Docs
+    - description: The GraphQL endpoint
+      name: GraphQL
     - description: Organization invitation flow
       name: Invitations
     - description: Organization member management

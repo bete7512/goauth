@@ -34,7 +34,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthResponse"
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AuthResponse"
+                  message:
+                    type: string
         "401":
           description: Invalid credentials
           content:
@@ -61,7 +66,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/MessageResponse"
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/MessageResponse"
+                  message:
+                    type: string
         "401":
           description: Unauthorized
           content:
@@ -78,23 +88,30 @@ paths:
         Reusing an old refresh token will fail with 401.
       tags: [Authentication]
       requestBody:
-        required: true
+        required: false
+        description: |
+          Optional when the refresh token is sent as the refresh cookie or as a
+          Bearer token; a body token that differs from the cookie is rejected.
         content:
           application/json:
             schema:
               type: object
-              required: [refresh_token]
               properties:
                 refresh_token:
                   type: string
-                  description: JWT refresh token from login or previous refresh
+                  description: Refresh token from login or previous refresh
       responses:
         "200":
           description: Tokens refreshed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthResponse"
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AuthResponse"
+                  message:
+                    type: string
         "401":
           description: Invalid or revoked refresh token
           content:
@@ -112,66 +129,91 @@ components:
   schemas:
     AuthResponse:
       type: object
+      description: |
+        The issued credentials, or, when another step is required (for
+        example a two-factor code), only `challenges`.
       properties:
-        success:
-          type: boolean
-          example: true
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        expires_in:
+          type: integer
+          description: Token lifetime in seconds
+        message:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserDTO"
+        challenges:
+          type: array
+          description: Login challenges (e.g. 2FA) if any
+          items:
+            $ref: "#/components/schemas/LoginChallenge"
         data:
           type: object
-          properties:
-            access_token:
-              type: string
-            refresh_token:
-              type: string
-            expires_in:
-              type: integer
-              description: Token lifetime in seconds
-            message:
-              type: string
-            user:
-              $ref: "#/components/schemas/UserDTO"
-            challenges:
-              type: array
-              description: Login challenges (e.g. 2FA) if any
-              items:
-                type: object
+          additionalProperties: true
+          description: Extra data added by the application's hooks
+
+    LoginChallenge:
+      type: object
+      properties:
+        type:
+          type: string
+          example: two_factor
+          description: The kind of step required
+        data:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: What the client needs to complete the step
 
     UserDTO:
       type: object
       properties:
         id:
           type: string
-        email:
+        first_name:
+          type: string
+        last_name:
           type: string
         name:
           type: string
+        email:
+          type: string
         username:
+          type: string
+        avatar:
+          type: string
+        phone_number:
           type: string
         active:
           type: boolean
         email_verified:
           type: boolean
+        phone_number_verified:
+          type: boolean
         created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_login_at:
           type: string
           format: date-time
 
     MessageResponse:
       type: object
       properties:
+        message:
+          type: string
         success:
           type: boolean
-        data:
-          type: object
-          properties:
-            message:
-              type: string
 
     ErrorResponse:
       type: object
       properties:
-        success:
-          type: boolean
-          example: false
         data:
           type: object
           properties:
@@ -181,3 +223,5 @@ components:
             message:
               type: string
               example: Invalid email or password
+            details:
+              description: Extra information about the error, when there is any

@@ -179,9 +179,6 @@ paths:
               schema:
                 type: object
                 properties:
-                  data:
-                    type: object
-                    nullable: true
                   message:
                     type: string
                     nullable: true
@@ -214,9 +211,6 @@ paths:
               schema:
                 type: object
                 properties:
-                  data:
-                    type: object
-                    nullable: true
                   message:
                     type: string
                     nullable: true

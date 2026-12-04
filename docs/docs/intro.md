@@ -90,6 +90,7 @@ Each module brings its own routes, tables, migrations and OpenAPI spec. You regi
 | [UI](modules/ui.md) | The admin console, plus optional sign-in and account pages | |
 | [Notification](modules/notification.md) | Email and SMS delivery | |
 | [Identity Provider](modules/idp.md) | Other applications sign users in with your accounts (OpenID Connect) | Admin, for its admin API |
+| [GraphQL](modules/graphql.md) | One GraphQL endpoint for the routes of the registered modules | |
 
 
 ## One sign-in path

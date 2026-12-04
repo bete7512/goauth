@@ -143,7 +143,21 @@ paths:
       security:
         - BearerAuth: []
       responses:
-        '200': { description: Team deleted }
+        '200':
+          description: Team deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: team deleted
+                  message:
+                    type: string
         '403': { description: The caller cannot manage where the team sits }
         '409': { description: The team has teams beneath it }
 
@@ -265,7 +279,21 @@ paths:
               properties:
                 role: { type: string, enum: [lead, member] }
       responses:
-        '200': { description: Role changed }
+        '200':
+          description: Role changed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: role changed
+                  message:
+                    type: string
         '404': { description: Not a member of the team (TEAM_MEMBER_NOT_FOUND) }
     delete:
       tags: [Team members]
@@ -274,7 +302,21 @@ paths:
       security:
         - BearerAuth: []
       responses:
-        '200': { description: Member removed }
+        '200':
+          description: Member removed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: member removed
+                  message:
+                    type: string
         '404': { description: Not a member of the team }
 
 components:
