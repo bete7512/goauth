@@ -36,7 +36,6 @@ For local development use `RPID: "localhost"` with the actual frontend origin, s
 | `RPID` | Required relying-party ID |
 | `RPOrigins` | At least one allowed ceremony origin is required |
 | `CustomStorage` | Optional `types.PasskeyStorage`; otherwise uses `Storage.Passkeys()` |
-| `ChallengeTTL` | Exposed config field; current implementation caps ceremonies at five minutes and does not apply a custom value |
 
 The built-in GORM storage implements passkey persistence, including migrations for PostgreSQL, MySQL, and SQLite. Core token storage persists one-time ceremony records.
 

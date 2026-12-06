@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import { LandingHeader } from "@/components/landing/header";
 import { CopyButton } from "@/components/landing/copy-button";
+import { CodeLines } from "@/components/landing/code-lines";
 import { ModuleBuilder } from "@/components/landing/module-builder";
+import { mainGo, transcript } from "@/components/landing/quick-start";
 import { StructuredData } from "@/components/structured-data";
 import { pageMetadata } from "@/lib/metadata";
 import {
@@ -86,9 +88,9 @@ export default function HomePage() {
               Your rules.
             </h1>
             <p className="hero-description">
-              Authentication that belongs in your codebase. Add login,
-              sessions, JWT, passkeys, OAuth2, two-factor, roles and
-              organizations to your Golang server with one modular library.
+              Authentication that belongs in your codebase. Add login, sessions,
+              JWT, passkeys, OAuth2, two-factor, roles and organizations to your
+              Golang server with one modular library.
             </p>
             <div className="hero-actions">
               <Link href="/docs/quickstart" className="landing-button primary">
@@ -187,13 +189,100 @@ export default function HomePage() {
         </div>
 
         <section
+          className="start-section landing-container"
+          id="get-started"
+          aria-labelledby="start-title"
+        >
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">01 / Up and running</p>
+              <h2 id="start-title">
+                One import.
+                <br />
+                Working auth.
+              </h2>
+            </div>
+            <p>
+              GoAuth goes into the Go server you already have. Sign-up, login,
+              refresh and logout come with it, and your own routes stay yours.
+            </p>
+          </div>
+          <div className="start-grid">
+            <ol className="start-steps">
+              <li>
+                <span className="step-number">01</span>
+                <h3>Install the library</h3>
+                <div className="install-command">
+                  <span aria-hidden>$</span>
+                  <code>{install}</code>
+                  <CopyButton value={install} label="Copy install command" />
+                </div>
+              </li>
+              <li>
+                <span className="step-number">02</span>
+                <h3>Wire it into main.go</h3>
+                <p>
+                  Give it a database and a configuration, start it, and mount
+                  its routes beside yours. Wrap any handler in{" "}
+                  <code>RequireAuth</code> to keep it for signed-in users.
+                </p>
+              </li>
+              <li>
+                <span className="step-number">03</span>
+                <h3>Sign someone in</h3>
+                <pre
+                  className="start-terminal"
+                  tabIndex={0}
+                  aria-label="Terminal session against the program"
+                >
+                  {transcript.map((line, index) => (
+                    <span
+                      key={index}
+                      className={line.result ? "terminal-result" : undefined}
+                    >
+                      {line.prompt && (
+                        <span className="terminal-prompt" aria-hidden>
+                          ${" "}
+                        </span>
+                      )}
+                      {line.text}
+                      {"\n"}
+                    </span>
+                  ))}
+                </pre>
+              </li>
+            </ol>
+            <div className="builder-code start-code">
+              <div className="code-toolbar">
+                <span>
+                  <span className="code-dot" /> main.go
+                </span>
+                <span className="code-toolbar-end">
+                  <span className="snippet-label">Complete program</span>
+                  <CopyButton value={mainGo} />
+                </span>
+              </div>
+              <pre tabIndex={0} aria-label="Complete Go program using GoAuth">
+                <CodeLines code={mainGo} />
+              </pre>
+              <div className="builder-note">
+                <span>SQLite, so there is no database to install.</span>
+                <Link href="/docs/quickstart">
+                  Walk through it <ArrowUpRight size={13} />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
           className="modules-section landing-container"
           id="modules"
           aria-labelledby="modules-title"
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">01 / Compose your auth</p>
+              <p className="eyebrow">02 / Compose your auth</p>
               <h2 id="modules-title">
                 A little core.
                 <br />A lot of possibilities.
@@ -223,7 +312,7 @@ export default function HomePage() {
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">02 / Made for your codebase</p>
+              <p className="eyebrow">03 / Made for your codebase</p>
               <h2 id="principles-title">
                 Keep the control.
                 <br />

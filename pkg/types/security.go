@@ -25,7 +25,6 @@ type SessionConfig struct {
 	SameSite http.SameSite
 	Domain   string
 	Path     string
-	MaxAge   int
 }
 
 // AuthMode defines the authentication mode for the application

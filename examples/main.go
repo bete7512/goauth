@@ -156,13 +156,12 @@ func main() {
 	})))
 	// --- Option 1: Session-based auth (uncomment to use) ---
 	mustUse(authInstance.Use(session.New(&config.SessionModuleConfig{
-		EnableSessionManagement: true,
-		Strategy:                types.SessionStrategyCookieCache,
-		CookieEncoding:          types.CookieEncodingCompact,
-		CookieCacheTTL:          time.Hour,
-		SensitivePaths:          []string{"admin/*"},
-		SlidingExpiration:       true,
-		UpdateAge:               30 * time.Minute,
+		Strategy:          types.SessionStrategyCookieCache,
+		CookieEncoding:    types.CookieEncodingCompact,
+		CookieCacheTTL:    time.Hour,
+		SensitivePaths:    []string{"admin/*"},
+		SlidingExpiration: true,
+		UpdateAge:         30 * time.Minute,
 	})))
 
 	mustUse(authInstance.Use(organization.New(&organization.Config{})))

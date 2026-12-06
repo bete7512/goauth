@@ -39,7 +39,7 @@ Use `cookie` for browser apps, `bearer` for API clients, and `both` only when yo
 **Things that may surprise you**
 
 - Two enabled sources carrying *different* credentials, such as a cookie and a Bearer header that disagree, are rejected. Identical values are fine.
-- `Session.Domain` is not applied by the current cookie helper, so cookies are host-only. `Session.MaxAge` does not override each credential's lifetime.
+- `Session.Domain` sets the credential cookies' domain; leave it empty for host-only cookies. Each cookie lives as long as its credential.
 - Bearer-only mode issues no credential cookies, but OAuth still needs its browser-binding cookie.
 - Cookie-only mode controls what is read and which cookies are set. JSON responses can still contain token fields.
 - `AuthModeCustom` exists as a constant but is rejected by configuration. For your own transport, use [the in-process API](api/auth.md#in-process-authentication).

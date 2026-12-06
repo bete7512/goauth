@@ -177,7 +177,7 @@ A successful answer has the same shape as `POST /auth/login`. With the default `
 ## Security notes
 
 - **Origins are exact.** A response from an origin not in `RPOrigins` is refused. List every frontend origin you use.
-- **No replay.** Each challenge works once and expires within five minutes. The `ChallengeTTL` field exists but the current implementation does not apply a custom value.
+- **No replay.** Each challenge works once and expires within five minutes.
 - **Cloned authenticators.** The signature counter is checked; a non-increasing nonzero counter is rejected. Authenticators that report zero are allowed.
 - **Two-factor still applies.** A passkey does not skip a configured TOTP requirement. Handle `data.challenges` in the client.
 - **Shared storage.** Begin and finish can land on different replicas, so all instances need the same database.

@@ -18,7 +18,7 @@ test-verbose:
 
 # Run integration tests (requires running database)
 test-integration:
-	go test -tags=integration ./tests/integration/ -v -count=1
+	go test -tags=integration -timeout 20m ./tests/integration/ -v -count=1
 
 # Run tests with coverage report
 test-coverage:

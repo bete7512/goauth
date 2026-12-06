@@ -156,16 +156,7 @@ func (m *TwoFactorModule) Routes() []config.RouteInfo {
 }
 
 func (m *TwoFactorModule) Middlewares() []config.MiddlewareConfig {
-	return []config.MiddlewareConfig{
-		{
-			Name:        "twofactor.verify",
-			Middleware:  m.verify2FAMiddleware,
-			Priority:    40,
-			ApplyTo:     []types.RouteName{"core.*", "admin.*"},
-			ExcludeFrom: []types.RouteName{types.RouteLogin, types.RouteSignup, "twofactor.*"},
-			Global:      false,
-		},
-	}
+	return nil
 }
 
 func (m *TwoFactorModule) RegisterHooks(events types.EventBus) error {
@@ -184,18 +175,6 @@ func (m *TwoFactorModule) RegisterHooks(events types.EventBus) error {
 
 func (m *TwoFactorModule) Dependencies() []string {
 	return []string{"core"}
-}
-
-// verify2FAMiddleware checks if user has completed 2FA verification
-func (m *TwoFactorModule) verify2FAMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Check if user has 2FA enabled and verified in current session
-		// If not verified, require verification
-
-		// For now, just pass through
-		// TODO: Implement proper 2FA session verification (step-up authentication)
-		next.ServeHTTP(w, r)
-	})
 }
 
 func (m *TwoFactorModule) OpenAPISpecs() []byte {

@@ -120,9 +120,7 @@ func TestCoreConfig() *config.CoreConfig {
 
 // TestSessionModuleConfig returns a SessionModuleConfig for tests.
 func TestSessionModuleConfig() *config.SessionModuleConfig {
-	return &config.SessionModuleConfig{
-		EnableSessionManagement: true,
-	}
+	return &config.SessionModuleConfig{}
 }
 
 // TestConfig returns a full Config for tests.

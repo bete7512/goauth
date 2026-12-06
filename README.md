@@ -469,7 +469,7 @@ Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers tooling, co
 GoAuth is pre-1.0. `v0.3.0` (November 2026) is the current release; it followed `v0.3.0-beta.1` (October 2026).
 
 - `go get github.com/bete7512/goauth` installs the latest release. Every release before 0.3.0 is retracted because of known security issues.
-- Before 1.0, a minor release may contain breaking changes. The [CHANGELOG](CHANGELOG.md) lists them first, and the [upgrade guide](docs/docs/upgrade.md#upgrading-from-v02x) covers moving from v0.2.x.
+- Before 1.0, a minor release may contain breaking changes. The [CHANGELOG](CHANGELOG.md) lists them first.
 - Modules marked Experimental may still change their API and schema before 1.0.
 
 If you try it and something is confusing, broken or missing, please [open an issue](https://github.com/bete7512/goauth/issues). That feedback is what moves the project toward 1.0.

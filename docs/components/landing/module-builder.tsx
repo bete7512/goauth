@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Check, LockKeyhole, Plus } from "lucide-react";
+import { CodeLines } from "./code-lines";
 import { CopyButton } from "./copy-button";
 
 const modules = [
@@ -138,40 +139,7 @@ export function ModuleBuilder() {
           </span>
         </div>
         <pre tabIndex={0} aria-label="Go configuration example">
-          <code>
-            {code.split("\n").map((line, index) => (
-              <span className="code-line" key={index}>
-                <span className="line-number" aria-hidden>
-                  {index + 1}
-                </span>
-                <span
-                  className={
-                    line.trim().startsWith("//") ? "syntax-comment" : ""
-                  }
-                >
-                  {line
-                    .split(
-                      /(\b(?:if|for|range|defer|nil)\b|\b(?:New|Use|Initialize|Close|Fatal)\b)/g,
-                    )
-                    .map((token, i) => (
-                      <span
-                        key={i}
-                        className={
-                          /^(if|for|range|defer|nil)$/.test(token)
-                            ? "syntax-keyword"
-                            : /^(New|Use|Initialize|Close|Fatal)$/.test(token)
-                              ? "syntax-function"
-                              : undefined
-                        }
-                      >
-                        {token}
-                      </span>
-                    ))}
-                </span>
-                {"\n"}
-              </span>
-            ))}
-          </code>
+          <CodeLines code={code} />
         </pre>
         <div className="builder-note">
           <span>Use your app, provider, and relying-party configuration.</span>

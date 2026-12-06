@@ -16,6 +16,7 @@ export default withMDX({
         permanent: true,
       },
       { source: "/docs/index", destination: "/docs", permanent: true },
+      { source: "/docs/upgrade", destination: "/docs/installation", permanent: true },
       {
         source: "/docs/api/auth",
         destination: "/docs/api/api-auth",

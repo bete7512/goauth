@@ -31,7 +31,7 @@ Contributions are welcome. For anything larger than a small fix, open an issue f
 - Services and handlers return `types.GoAuthError`. Lifecycle and storage contracts return an ordinary `error`.
 - Route names use dot notation, such as `core.signup`.
 - Each module embeds its OpenAPI spec.
-- A module implements `config.Component` (`Name` and `Init`) plus the optional capabilities it needs. The eight-method `config.Module` interface still works.
+- A module implements `config.Component` (`Name` and `Init`) plus the optional capabilities it needs. `config.Module` is the full contract the bundled modules implement.
 
 ### Adding a Module
 

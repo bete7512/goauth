@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/bete7512/goauth/pkg/config"
-	"github.com/bete7512/goauth/pkg/models"
 	"github.com/bete7512/goauth/pkg/types"
 	"github.com/stretchr/testify/require"
 )
@@ -24,14 +23,6 @@ func (noopLogger) Debugf(string, ...interface{})                    {}
 func (noopLogger) Warnf(string, ...interface{})                     {}
 func (noopLogger) Fatalf(string, ...interface{})                    {}
 func (l noopLogger) WithFields(map[string]interface{}) types.Logger { return l }
-
-type stubCoreStorage struct{}
-
-func (stubCoreStorage) Users() models.UserRepository   { return nil }
-func (stubCoreStorage) Tokens() models.TokenRepository { return nil }
-func (stubCoreStorage) WithTransaction(context.Context, func(types.CoreStorage) error) error {
-	return nil
-}
 
 func TestModuleContract(t *testing.T) {
 	var _ config.Module = New(nil)
@@ -62,10 +53,6 @@ func TestInitRequiresStorageAndAPIURL(t *testing.T) {
 	m := New(nil)
 	err := m.Init(context.Background(), config.ModuleDependencies{Logger: noopLogger{}, Config: &config.Config{}})
 	require.ErrorContains(t, err, "core storage is required")
-
-	m = New(&config.SAMLModuleConfig{CustomCoreStorage: stubCoreStorage{}})
-	err = m.Init(context.Background(), config.ModuleDependencies{Logger: noopLogger{}, Config: &config.Config{}})
-	require.ErrorContains(t, err, "custom stores")
 }
 
 func TestRegisterProviderFrozenAfterInit(t *testing.T) {

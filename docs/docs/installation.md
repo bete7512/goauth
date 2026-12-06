@@ -130,7 +130,6 @@ GoAuth sends nothing until you add the [Notification module](modules/notificatio
 | Missing package or `go.sum` errors | Run `go mod tidy`. Install the adapter module if you use Gin, Chi or Fiber. |
 | C compiler or cgo errors | They come from SQLite. Install your platform's build tools and keep `CGO_ENABLED=1`, or use PostgreSQL or MySQL. |
 | Sign-up panics with a nil pointer | Set `Core: &config.CoreConfig{}` in the config, even when it is empty. |
-| Constructors do not accept your arguments | You are following v0.2.x examples. See [Upgrading](upgrade.md). |
 | A migration fails | Read the error and check `MigrationStatus`. Do not clear the migration table. See [Migrations](migrations.md). |
 
 ## Next

@@ -49,7 +49,7 @@ func SetupGraphQL(t *testing.T, setup GraphQLSetup) (*auth.Auth, http.Handler, *
 	authInstance, err := auth.New(cfg)
 	require.NoError(t, err)
 	if setup.Session {
-		require.NoError(t, authInstance.Use(session.New(&config.SessionModuleConfig{EnableSessionManagement: true})))
+		require.NoError(t, authInstance.Use(session.New(nil)))
 	}
 	for _, module := range setup.Modules {
 		require.NoError(t, authInstance.Use(module))

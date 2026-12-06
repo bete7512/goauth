@@ -202,7 +202,6 @@ export function syncContent() {
         "production",
         "storage",
         "migrations",
-        "upgrade",
         "performance",
         "compliance",
         "enterprise",

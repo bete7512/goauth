@@ -11,8 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bete7512/goauth/internal/authentication"
-
 	"github.com/bete7512/goauth/pkg/config"
 	"github.com/bete7512/goauth/pkg/models"
 	"github.com/bete7512/goauth/pkg/types"
@@ -46,7 +44,6 @@ type TwoFactorService interface {
 	GetUser(ctx context.Context, userID string) (*models.User, *types.GoAuthError)
 
 	// Token issuance after 2FA verification (avoids handler accessing repositories)
-	IssueAuthTokenAfter2FA(ctx context.Context, user *models.User, metadata *types.RequestMetadata) (map[string]any, *types.GoAuthError)
 }
 
 // twoFactorService - unexported implementation
@@ -468,22 +465,4 @@ func (s *twoFactorService) GetUser(ctx context.Context, userID string) (*models.
 		return nil, types.NewInternalError("failed to get user").Wrap(err)
 	}
 	return user, nil
-}
-
-// IssueAuthTokenAfter2FA issues session or JWT tokens based on active auth module
-// This method handles ALL repository access for token issuance
-func (s *twoFactorService) IssueAuthTokenAfter2FA(ctx context.Context, user *models.User, metadata *types.RequestMetadata) (map[string]any, *types.GoAuthError) {
-	var sessions models.SessionRepository
-	if s.deps.Storage.Session() != nil {
-		sessions = s.deps.Storage.Session().Sessions()
-	}
-	completion := authentication.ForModule(s.deps, s.deps.Storage.Core().Tokens(), sessions, "")
-	result, authErr := completion.Complete(ctx, types.AuthenticationEvidence{User: user, Method: "mfa", Phase: types.PhaseResume, Metadata: metadata})
-	if authErr != nil {
-		return nil, authErr
-	}
-	if result.Status == types.ChallengeRequired {
-		return map[string]any{"challenges": result.Challenges}, nil
-	}
-	return map[string]any{"access_token": result.AccessToken, "refresh_token": result.RefreshToken, "session_id": result.SessionID, "expires_in": result.ExpiresIn, "user": map[string]any{"id": user.ID, "email": user.Email, "name": user.Name}}, nil
 }

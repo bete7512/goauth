@@ -95,4 +95,4 @@ a.On(types.EventType("authentication.completed"), func(ctx context.Context, even
 - Use [OAuth named connections](modules/oauth.md) for the supported providers. Microsoft is pinned to an explicit tenant.
 - A custom OAuth provider is code you compile in and trust, never an issuer URL a client submits.
 
-Before changing a running deployment, read [Security](security.md), [Migrations](migrations.md) and [Upgrading](upgrade.md).
+Before changing a running deployment, read [Security](security.md), [Migrations](migrations.md) and the [Production Checklist](production.md).

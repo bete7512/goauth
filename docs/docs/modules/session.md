@@ -16,7 +16,6 @@ The Session module adds server-side session authentication to your Go applicatio
 
 ```go
 if err := a.Use(session.New(&config.SessionModuleConfig{
-    EnableSessionManagement: true,
     Strategy: types.SessionStrategyCookieCache,
     CookieEncoding: types.CookieEncodingCompact,
     CookieCacheTTL: 5 * time.Minute,
@@ -43,7 +42,6 @@ Import `pkg/modules/session`, `pkg/config`, `pkg/types`, and `time`. Pass one co
 | Field | Effective behavior |
 | --- | --- |
 | `CustomStorage` | Optional `types.SessionStorage`; resolved as the shared session store before modules initialize |
-| `EnableSessionManagement` | Retained config field; current handlers register the management routes regardless of this value |
 | `Strategy` | Empty/`database` uses normal access validation; `cookie_cache` adds cache-cookie handling |
 | `CookieEncoding` | Empty/`compact` or `jwt`; applies to the additional session-cache cookie |
 | `CookieCacheTTL` | Cache cookie lifetime, default 5 minutes |
@@ -77,7 +75,7 @@ Prefix every path with `BasePath` (default `/auth`).
 | DELETE | `/sessions/{session_id}` | Access | Revoke an owned session |
 | DELETE | `/sessions` | Access | Revoke **all** of the user's sessions, including the current one |
 
-Management routes are currently present whenever Session is registered; `EnableSessionManagement: false` is not an access-control boundary. Session responses use DTOs so stored refresh hashes and `AuthData` are not exposed.
+Management routes are present whenever Session is registered. Session responses use DTOs so stored refresh hashes and `AuthData` are not exposed.
 
 ## Refresh and Transport
 

@@ -236,7 +236,7 @@ func (b *Browser) SignIn(email, password string) *httptest.ResponseRecorder {
 }
 
 func sessionModule() config.Component {
-	return session.New(&config.SessionModuleConfig{EnableSessionManagement: true})
+	return session.New(nil)
 }
 
 // NewStore returns an isolated in-memory store.

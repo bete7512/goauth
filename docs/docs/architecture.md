@@ -85,7 +85,7 @@ type Component interface {
 }
 ```
 
-That is `config.Component`. Everything else is optional and detected when present: routes, middleware, hooks, dependencies, an OpenAPI spec, migrations, `Shutdown(context.Context) error`, and constraints. The eight-method `config.Module` interface still works.
+That is `config.Component`. Everything else is optional and detected when present: routes, middleware, hooks, dependencies, an OpenAPI spec, migrations, `Shutdown(context.Context) error`, and constraints. `config.Module` is the full contract with every capability; the bundled modules implement it.
 
 ### Saying what a module needs
 

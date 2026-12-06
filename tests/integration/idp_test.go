@@ -372,7 +372,7 @@ func TestIDP_PromptLoginAndMaxAge(t *testing.T) {
 // The flow is the same when the host keeps server-side sessions, and
 // signing out of the session leaves the application connected.
 func TestIDP_WithSessionModule(t *testing.T) {
-	idp := h.SetupIDP(t, h.IDPOptions{Use: []config.Module{session.New(&config.SessionModuleConfig{EnableSessionManagement: true})}})
+	idp := h.SetupIDP(t, h.IDPOptions{Use: []config.Module{session.New(nil)}})
 	ctx := context.Background()
 	userID, token := idpUser(t, idp.Handler, "ada@example.com")
 	response := idpSignIn(t, idp.Handler, token, "openid email offline_access")

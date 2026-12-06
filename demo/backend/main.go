@@ -94,12 +94,11 @@ func main() {
 
 	// Session module (always enabled)
 	mustUse(authInstance.Use(session.New(&config.SessionModuleConfig{
-		EnableSessionManagement: true,
-		Strategy:                types.SessionStrategyCookieCache,
-		CookieEncoding:          types.CookieEncodingCompact,
-		CookieCacheTTL:          time.Hour,
-		SlidingExpiration:       true,
-		UpdateAge:               30 * time.Minute,
+		Strategy:          types.SessionStrategyCookieCache,
+		CookieEncoding:    types.CookieEncodingCompact,
+		CookieCacheTTL:    time.Hour,
+		SlidingExpiration: true,
+		UpdateAge:         30 * time.Minute,
 	})))
 
 	// Admin module

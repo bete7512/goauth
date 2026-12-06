@@ -34,6 +34,10 @@ func defaultSecurityConfig(jwtKey, encKey string) types.SecurityConfig {
 	return types.SecurityConfig{
 		JwtSecretKey:  jwtKey,
 		EncryptionKey: encKey,
+		// bcrypt's minimum cost: the production default (10) makes every
+		// signup and login slow under -race, and the suite would outgrow
+		// its timeout. Tests check behaviour, not hashing strength.
+		HashSaltLength: 4,
 		Session: types.SessionConfig{
 			AccessTokenTTL:  15 * time.Minute,
 			RefreshTokenTTL: 7 * 24 * time.Hour,
@@ -103,9 +107,7 @@ func SetupSessionAuth(t *testing.T) (*auth.Auth, http.Handler) {
 	})
 	require.NoError(t, err)
 
-	err = authInstance.Use(session.New(&config.SessionModuleConfig{
-		EnableSessionManagement: true,
-	}))
+	err = authInstance.Use(session.New(&config.SessionModuleConfig{}))
 	require.NoError(t, err)
 
 	return authInstance, initAuth(t, authInstance)
@@ -174,7 +176,7 @@ func SetupFullAuth(t *testing.T) (*auth.Auth, http.Handler) {
 	})
 	require.NoError(t, err)
 
-	require.NoError(t, authInstance.Use(session.New(&config.SessionModuleConfig{EnableSessionManagement: true})))
+	require.NoError(t, authInstance.Use(session.New(nil)))
 	require.NoError(t, authInstance.Use(admin.New(nil)))
 	require.NoError(t, authInstance.Use(audit.New(nil)))
 	require.NoError(t, authInstance.Use(csrf.New(nil)))
@@ -406,7 +408,7 @@ func SetupSessionAuthInsecureCookies(t *testing.T) (*auth.Auth, http.Handler) {
 		Migration: config.MigrationConfig{Auto: true},
 	})
 	require.NoError(t, err)
-	require.NoError(t, authInstance.Use(session.New(&config.SessionModuleConfig{EnableSessionManagement: true})))
+	require.NoError(t, authInstance.Use(session.New(nil)))
 	return authInstance, initAuth(t, authInstance)
 }
 

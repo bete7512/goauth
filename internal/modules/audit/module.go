@@ -41,9 +41,6 @@ type Config struct {
 	TrackUserEvents     bool
 	TrackAdminEvents    bool
 	TrackSecurityEvents bool
-
-	// Sampling rate (1.0 = 100%, 0.5 = 50%)
-	SampleRate float64
 }
 
 var _ config.Module = (*AuditModule)(nil)
@@ -59,7 +56,6 @@ func New(cfg *Config) *AuditModule {
 			TrackUserEvents:     true,
 			TrackAdminEvents:    true,
 			TrackSecurityEvents: true,
-			SampleRate:          1.0,
 			RetentionDays: map[string]int{
 				"auth.*":     90,  // Keep 90 days
 				"user.*":     90,  // Keep 90 days

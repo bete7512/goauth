@@ -44,7 +44,7 @@ if err := a.Use(audit.New(&audit.Config{
 }
 ```
 
-This fragment runs before initialization in a function returning `error`. The cleaner runs every 24 hours until its initialization context is cancelled. `SampleRate` is currently unused by the event handler. Audit subscriptions do not prove every operation emits the desired event; assess required coverage and add handlers where needed.
+This fragment runs before initialization in a function returning `error`. The cleaner runs every 24 hours until its initialization context is cancelled. Audit subscriptions do not prove every operation emits the desired event; assess required coverage and add handlers where needed.
 
 ## Shared authentication policy
 
@@ -66,4 +66,4 @@ The bundled GORM adapter provides transaction-bound stores, conditional token ro
 
 GoAuth is a library with request observation and admission interfaces, not a hosted identity service. It does not ship SAML, LDAP, a general application RBAC engine, Redis storage, or broker infrastructure. [Compliance](/docs/compliance) describes the operational responsibilities around its security features.
 
-Use [Examples](/docs/showcase), [Storage](/docs/storage), and [Upgrading](/docs/upgrade) when integrating the current API.
+Use [Examples](/docs/showcase) and [Storage](/docs/storage) when integrating the current API.

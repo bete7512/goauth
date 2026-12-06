@@ -58,4 +58,4 @@ The manager derives an AES-256-GCM key from `EncryptionKey` and supports retaine
 
 `AuthMode` controls bearer, cookie, or both transports independently of the selected credential strategy. Conflicting credential sources are rejected. Cookie-only JSON endpoints still return token fields; successful cookie-only redirect flows omit the token fragment. Configure secure cookies for HTTPS and CSRF protection for cookie-authenticated browser traffic.
 
-See [Security](/docs/security), [Session](/docs/modules/session), [Stateless](/docs/modules/stateless), and [Upgrading](/docs/upgrade) for the exact configuration and compatibility changes.
+See [Security](/docs/security), [Session](/docs/modules/session) and [Stateless](/docs/modules/stateless) for the exact configuration.

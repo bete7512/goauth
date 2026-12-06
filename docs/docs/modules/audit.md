@@ -19,7 +19,6 @@ The Audit module provides audit logging for Go applications: security events for
 - **Per-Action Retention Policies** — Configure how long each category of logs is retained. Use wildcard patterns like `"auth.*": 90` (days) or `"security.*": -1` (forever). Different compliance requirements can be met per event type.
 - **Automatic Background Cleanup** — A background goroutine runs every 24 hours to purge expired audit logs according to retention policies. Respects `ctx.Done()` for graceful shutdown.
 - **Manual Cleanup Trigger** — Admin endpoint to trigger immediate log cleanup on demand.
-- **Sampling Support** — `SampleRate` is currently a configuration field only: the event handler does not apply sampling. Do not rely on it to reduce writes.
 - **User Self-Service Endpoints** — Users can view their own audit trail, login history, profile changes, and security events. Builds user trust and supports self-service security review.
 - **Admin Audit Endpoints** — Admins can query the full audit trail, filter by user ID or action type, and trigger manual cleanup.
 - **Severity Levels** — Each event is logged with a severity (`info`, `warning`, `critical`) for easy filtering and alerting.
@@ -50,7 +49,6 @@ if err := a.Use(audit.New(&audit.Config{
         "admin.*":    365,  // Keep admin logs 1 year
         "security.*": -1,   // Keep security logs forever
     },
-    SampleRate: 1.0, // currently not applied by the event handler
 })); err != nil {
     return err
 }
@@ -66,7 +64,6 @@ type Config struct {
     TrackUserEvents     bool                       // Profile, email, phone, avatar
     TrackAdminEvents    bool                       // Admin CRUD operations
     TrackSecurityEvents bool                       // Suspicious login, lockout, revocation
-    SampleRate          float64                    // Reserved setting; currently not applied
 }
 ```
 

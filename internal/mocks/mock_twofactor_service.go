@@ -131,21 +131,6 @@ func (mr *MockTwoFactorServiceMockRecorder) GetUser(ctx, userID any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUser", reflect.TypeOf((*MockTwoFactorService)(nil).GetUser), ctx, userID)
 }
 
-// IssueAuthTokenAfter2FA mocks base method.
-func (m *MockTwoFactorService) IssueAuthTokenAfter2FA(ctx context.Context, user *models.User, metadata *types.RequestMetadata) (map[string]any, *types.GoAuthError) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "IssueAuthTokenAfter2FA", ctx, user, metadata)
-	ret0, _ := ret[0].(map[string]any)
-	ret1, _ := ret[1].(*types.GoAuthError)
-	return ret0, ret1
-}
-
-// IssueAuthTokenAfter2FA indicates an expected call of IssueAuthTokenAfter2FA.
-func (mr *MockTwoFactorServiceMockRecorder) IssueAuthTokenAfter2FA(ctx, user, metadata any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IssueAuthTokenAfter2FA", reflect.TypeOf((*MockTwoFactorService)(nil).IssueAuthTokenAfter2FA), ctx, user, metadata)
-}
-
 // SaveBackupCodes mocks base method.
 func (m *MockTwoFactorService) SaveBackupCodes(ctx context.Context, userID string, plainCodes []string) *types.GoAuthError {
 	m.ctrl.T.Helper()

@@ -72,9 +72,6 @@ func (m *SAMLModule) Name() string {
 func (m *SAMLModule) Init(ctx context.Context, deps config.ModuleDependencies) error {
 	m.deps = deps
 	m.frozen = true
-	if m.config.CustomCoreStorage != nil || m.config.CustomAccountStorage != nil || m.config.CustomSessionStorage != nil {
-		return errors.New("saml: custom stores require a single aggregate transactional Storage adapter")
-	}
 	if deps.Config == nil {
 		return errors.New("saml: config is required")
 	}

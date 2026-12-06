@@ -38,7 +38,6 @@ Server-side sessions with cookie strategies, session management (list/revoke), a
 import "github.com/bete7512/goauth/internal/modules/session"
 
 a.Use(session.New(&config.SessionModuleConfig{
-    EnableSessionManagement: true,
     Strategy:                types.SessionStrategyCookieCache,
     CookieCacheTTL:          5 * time.Minute,
     SlidingExpiration:       true,

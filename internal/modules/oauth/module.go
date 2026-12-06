@@ -37,7 +37,6 @@ var _ config.Module = (*OAuthModule)(nil)
 
 // New creates a new OAuthModule.
 // Pass nil for cfg to use safe defaults.
-// To provide custom storage, set cfg.CustomCoreStorage / cfg.CustomOAuthStorage / cfg.CustomSessionStorage.
 func New(cfg *config.OAuthModuleConfig) *OAuthModule {
 	if cfg != nil {
 		snapshot := *cfg
@@ -93,28 +92,16 @@ func (m *OAuthModule) Name() string {
 // Init initializes the module with dependencies
 func (m *OAuthModule) Init(ctx context.Context, deps config.ModuleDependencies) error {
 	m.deps = deps
-	if m.config.CustomCoreStorage != nil || m.config.CustomOAuthStorage != nil || m.config.CustomSessionStorage != nil {
-		return errors.New("OAuth custom stores require a single aggregate transactional Storage adapter")
-	}
 
-	// Get core storage
 	var coreStorage types.CoreStorage
-	if m.config.CustomCoreStorage != nil {
-		coreStorage = m.config.CustomCoreStorage
-	} else if deps.Storage != nil {
+	var oauthStorage types.OAuthStorage
+	if deps.Storage != nil {
 		coreStorage = deps.Storage.Core()
+		oauthStorage = deps.Storage.OAuth()
 	}
 
 	if coreStorage == nil {
 		return errors.New("core storage is required for OAuth module")
-	}
-
-	// Get OAuth storage (for Account model)
-	var oauthStorage types.OAuthStorage
-	if m.config.CustomOAuthStorage != nil {
-		oauthStorage = m.config.CustomOAuthStorage
-	} else if deps.Storage != nil {
-		oauthStorage = deps.Storage.OAuth()
 	}
 
 	if oauthStorage == nil {

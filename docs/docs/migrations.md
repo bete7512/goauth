@@ -92,14 +92,3 @@ This only reads the tracking records. It repairs nothing and does not create a m
 - Storage must support coordinated migrations and `AtomicMigrationReverter`.
 
 Down migrations can delete data, so work out what will be lost first. The docs build never runs a rollback against an application database.
-
-## Current Schema Additions
-
-The current source adds:
-
-- Core: token attempt counts, typed continuation data, and outbox storage;
-- Session: grant and assurance data;
-- OAuth: realm and issuer fields on external identities;
-- Passkeys: credential tables.
-
-Apply the migrations for the modules you use before you deploy code that reads these fields. See [Upgrading](upgrade.md).

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -39,6 +40,15 @@ try {
   const main = join(dir, "main.go");
   writeFileSync(main, quickstart);
   go(["test", main]);
+  const landing = read("docs/components/landing/quick-start.ts").match(
+    /export const mainGo = `([\s\S]*?)`;/,
+  );
+  assert.ok(landing, "the landing page needs its complete Go program");
+  const landingMain = join(dir, "landing", "main.go");
+  mkdirSync(join(dir, "landing"));
+  // The template literal escapes the program's backslashes.
+  writeFileSync(landingMain, landing[1].replaceAll("\\\\", "\\"));
+  go(["test", landingMain]);
   const paths = [
     "docs/docs/showcase.md",
     "docs/docs/api/auth.md",
@@ -130,7 +140,7 @@ try {
   }
   go(["test", ...files]);
   console.log(
-    `Compiled quickstart and ${snippets.length} registration examples against this checkout.`,
+    `Compiled quickstart, the landing page program and ${snippets.length} registration examples against this checkout.`,
   );
 } finally {
   rmSync(dir, { recursive: true, force: true });

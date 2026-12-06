@@ -251,80 +251,56 @@ func (h *TwoFactorHandler) VerifyLoginHandler(w http.ResponseWriter, r *http.Req
 		http_utils.RespondError(w, authErr.StatusCode, string(authErr.Code), authErr.Message)
 		return
 	}
-	userID, continuation, authErr := h.checkCode(r.Context(), req.TempToken, req.Code)
+	resumer, ok := h.deps.Completion.(types.AuthenticationResumer)
+	if !ok {
+		authErr := types.NewInternalError("two-factor sign-in cannot be resumed")
+		http_utils.RespondError(w, authErr.StatusCode, string(authErr.Code), authErr.Message)
+		return
+	}
+	userID, authErr := h.checkCode(r.Context(), req.TempToken, req.Code)
 	if authErr != nil {
 		http_utils.RespondError(w, authErr.StatusCode, string(authErr.Code), authErr.Message)
 		return
 	}
-	if resumer, ok := h.deps.Completion.(types.AuthenticationResumer); ok {
-		user, lookupErr := h.service.GetUser(r.Context(), userID)
-		if lookupErr != nil {
-			http_utils.RespondError(w, lookupErr.StatusCode, string(lookupErr.Code), lookupErr.Message)
-			return
-		}
-		result, authErr := resumer.Resume(r.Context(), req.TempToken, types.ChallengeTwoFactor)
-		if authErr != nil {
-			http_utils.RespondError(w, authErr.StatusCode, string(authErr.Code), authErr.Message)
-			return
-		}
-		http_utils.SetCredentialCookies(w, h.deps.Config.Security, result.AccessToken, result.RefreshToken)
-		http_utils.RespondSuccess(w, map[string]interface{}{"access_token": result.AccessToken, "refresh_token": result.RefreshToken, "session_id": result.SessionID, "expires_in": result.ExpiresIn, "challenges": result.Challenges, "user": user}, nil)
-		return
-	}
-	if err := h.deps.Storage.Core().Tokens().MarkAsUsed(r.Context(), continuation.ID); err != nil {
-		http_utils.RespondError(w, http.StatusUnauthorized, string(types.ErrInvalidToken), "continuation already consumed")
-		return
-	}
-
-	// Fetch user
 	user, authErr := h.service.GetUser(r.Context(), userID)
 	if authErr != nil {
 		http_utils.RespondError(w, authErr.StatusCode, string(authErr.Code), authErr.Message)
 		return
 	}
-
-	// Emit event: 2FA verification successful
-	metadata := &types.RequestMetadata{
-		IPAddress: r.RemoteAddr,
-		UserAgent: r.UserAgent(),
-		Timestamp: time.Now(),
-	}
-	_ = h.deps.Events.EmitAsync(r.Context(), types.EventAuth2FAVerified, &types.Auth2FAVerifiedEventData{
-		User:     user,
-		Metadata: metadata,
-	})
-
-	// Issue tokens - service handles all repository access
-	response, authErr := h.service.IssueAuthTokenAfter2FA(r.Context(), user, metadata)
+	result, authErr := resumer.Resume(r.Context(), req.TempToken, types.ChallengeTwoFactor)
 	if authErr != nil {
 		http_utils.RespondError(w, authErr.StatusCode, string(authErr.Code), authErr.Message)
 		return
 	}
-
-	http_utils.RespondSuccess(w, response, nil)
+	_ = h.deps.Events.EmitAsync(r.Context(), types.EventAuth2FAVerified, &types.Auth2FAVerifiedEventData{
+		User:     user,
+		Metadata: &types.RequestMetadata{IPAddress: r.RemoteAddr, UserAgent: r.UserAgent(), Timestamp: time.Now()},
+	})
+	http_utils.SetCredentialCookies(w, h.deps.Config.Security, result.AccessToken, result.RefreshToken)
+	http_utils.RespondSuccess(w, map[string]interface{}{"access_token": result.AccessToken, "refresh_token": result.RefreshToken, "session_id": result.SessionID, "expires_in": result.ExpiresIn, "challenges": result.Challenges, "user": user}, nil)
 }
 
 // checkCode validates a login continuation and the code submitted for it,
-// counting the attempt. It returns the user and the continuation record.
-func (h *TwoFactorHandler) checkCode(ctx context.Context, tempToken, code string) (string, *models.Token, *types.GoAuthError) {
+// counting the attempt. It returns the user the continuation belongs to.
+func (h *TwoFactorHandler) checkCode(ctx context.Context, tempToken, code string) (string, *types.GoAuthError) {
 	userID, authErr := h.verifyTempToken(tempToken)
 	if authErr != nil {
-		return "", nil, authErr
+		return "", authErr
 	}
 	continuation, err := h.deps.Storage.Core().Tokens().FindByToken(ctx, h.deps.SecurityManager.HashRefreshToken(tempToken))
 	if err != nil || continuation == nil || continuation.Type != "2fa_pending" || continuation.UserID != userID || continuation.Used || !time.Now().Before(continuation.ExpiresAt) {
-		return "", nil, &types.GoAuthError{Code: types.ErrInvalidToken, Message: "invalid continuation", StatusCode: http.StatusUnauthorized}
+		return "", &types.GoAuthError{Code: types.ErrInvalidToken, Message: "invalid continuation", StatusCode: http.StatusUnauthorized}
 	}
 	if continuation.Data != "" {
 		attempts, err := h.deps.Storage.Core().Tokens().IncrementAttempts(ctx, continuation.ID)
 		if err != nil || attempts > 10 {
-			return "", nil, &types.GoAuthError{Code: types.ErrInvalidToken, Message: "continuation attempt limit reached", StatusCode: http.StatusUnauthorized}
+			return "", &types.GoAuthError{Code: types.ErrInvalidToken, Message: "continuation attempt limit reached", StatusCode: http.StatusUnauthorized}
 		}
 	}
 	if authErr := h.service.VerifyCodeOrBackup(ctx, userID, code); authErr != nil {
-		return "", nil, authErr
+		return "", authErr
 	}
-	return userID, continuation, nil
+	return userID, nil
 }
 
 // VerifyLogin completes a sign-in challenged for a second factor, outside
@@ -339,7 +315,7 @@ func (h *TwoFactorHandler) VerifyLogin(ctx context.Context, tempToken, code stri
 	if !ok {
 		return denied, types.NewInternalError("two-factor sign-in cannot be resumed")
 	}
-	if _, _, authErr := h.checkCode(ctx, tempToken, code); authErr != nil {
+	if _, authErr := h.checkCode(ctx, tempToken, code); authErr != nil {
 		return denied, authErr
 	}
 	return resumer.Resume(ctx, tempToken, types.ChallengeTwoFactor)

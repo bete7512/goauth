@@ -5,8 +5,8 @@ import (
 	"github.com/bete7512/goauth/pkg/types"
 )
 
-// Component is the minimal module contract accepted by Auth.Use. The existing
-// Module interface remains supported. Routes, hooks and migrations are optional.
+// Component is the minimal module contract accepted by Auth.Use; Module is the
+// full one. Routes, hooks and migrations are optional.
 type Component interface {
 	Name() string
 	Init(context.Context, ModuleDependencies) error

@@ -10,7 +10,6 @@ import (
 
 // New creates the OAuth module.
 // Pass nil for cfg to use safe defaults.
-// To provide custom storage, set cfg.CustomCoreStorage / cfg.CustomOAuthStorage / cfg.CustomSessionStorage.
 func New(cfg *config.OAuthModuleConfig) config.Module {
 	return internal.New(cfg)
 }

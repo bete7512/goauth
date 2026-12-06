@@ -202,9 +202,6 @@ type SessionModuleConfig struct {
 	// CustomStorage is optional. If nil, storage is obtained from deps.Storage.Session() during Init.
 	CustomStorage types.SessionStorage
 
-	// EnableSessionManagement enables session management endpoints (list, delete sessions)
-	EnableSessionManagement bool
-
 	// Strategy controls how sessions are validated per-request.
 	// "database" (default): JWT-only validation, session DB used only for refresh/logout.
 	// "cookie_cache": Signed session cookie for revocation checks without DB round-trip.
@@ -414,21 +411,10 @@ type PasskeysModuleConfig struct {
 	// The authenticator response must come from one of these origins.
 	// At least one required.
 	RPOrigins []string
-
-	// ChallengeTTL is how long a begin→finish ceremony window remains valid.
-	// Default: 5 minutes.
-	ChallengeTTL time.Duration
 }
 
 // OAuthModuleConfig holds configuration for OAuth authentication module
 type OAuthModuleConfig struct {
-	// CustomCoreStorage is optional. If nil, uses deps.Storage.Core() during Init.
-	CustomCoreStorage types.CoreStorage
-	// CustomOAuthStorage is optional. If nil, uses deps.Storage.OAuth() during Init.
-	CustomOAuthStorage types.OAuthStorage
-	// CustomSessionStorage is refused by Init, like the other custom stores: use one aggregate transactional storage.
-	CustomSessionStorage types.SessionStorage
-
 	// Providers maps provider name (e.g., "google", "github") to its configuration
 	Providers map[string]*OAuthProviderConfig
 
@@ -510,13 +496,6 @@ type OAuthProviderConfig struct {
 // Linked SAML identities are stored in the accounts table owned by the OAuth
 // module, so the SAML module depends on the OAuth module being registered.
 type SAMLModuleConfig struct {
-	// CustomCoreStorage is optional. If nil, uses deps.Storage.Core() during Init.
-	CustomCoreStorage types.CoreStorage
-	// CustomAccountStorage is optional. If nil, uses deps.Storage.OAuth() during Init.
-	CustomAccountStorage types.OAuthStorage
-	// CustomSessionStorage is refused by Init, like the other custom stores: use one aggregate transactional storage.
-	CustomSessionStorage types.SessionStorage
-
 	// SPCertificate is the PEM-encoded X.509 certificate GoAuth advertises in its
 	// SP metadata. It is required to sign AuthnRequests and to receive encrypted
 	// assertions, which Keycloak does by default ("Client signature required").

@@ -50,6 +50,7 @@ func (s *TwoFactorHandlerSuite) setupHandler() (*handlers.TwoFactorHandler, *moc
 		Logger:          mockLogger,
 		Storage:         mockStorage,
 		SecurityManager: mockSecurityManager,
+		Completion:      fakeResumer{},
 	}
 
 	// Setup storage mocks to return session storage (for token issuance tests)
@@ -317,7 +318,7 @@ func (s *TwoFactorHandlerSuite) TestVerifyLoginHandler_Success_WithTempToken() {
 
 	// Generate a valid temp token
 	tempToken := testutil.GenerateTempToken("user-123")
-	s.expectContinuation(core, tempToken, true)
+	s.expectContinuation(core, tempToken)
 
 	body := `{"temp_token":"` + tempToken + `","code":"123456"}`
 	req := httptest.NewRequest(http.MethodPost, "/2fa/verify-login", bytes.NewBufferString(body))
@@ -341,18 +342,6 @@ func (s *TwoFactorHandlerSuite) TestVerifyLoginHandler_Success_WithTempToken() {
 		EmitAsync(gomock.Any(), types.EventAuth2FAVerified, gomock.Any()).
 		Return(nil)
 
-	// Mock token issuance (service handles all repository access)
-	mockService.EXPECT().
-		IssueAuthTokenAfter2FA(gomock.Any(), user, gomock.Any()).
-		Return(map[string]any{
-			"access_token":  "token_abc",
-			"refresh_token": "token_xyz",
-			"user": map[string]any{
-				"id":    "user-123",
-				"email": "test@example.com",
-			},
-		}, nil)
-
 	handler.VerifyLoginHandler(w, req)
 
 	s.Equal(http.StatusOK, w.Code)
@@ -369,7 +358,7 @@ func (s *TwoFactorHandlerSuite) TestVerifyLoginHandler_InvalidCode() {
 	handler, mockService, _, _, core := s.setupHandler()
 
 	tempToken := testutil.GenerateTempToken("user-123")
-	s.expectContinuation(core, tempToken, false)
+	s.expectContinuation(core, tempToken)
 	body := `{"temp_token":"` + tempToken + `","code":"000000"}`
 	req := httptest.NewRequest(http.MethodPost, "/2fa/verify-login", bytes.NewBufferString(body))
 	w := httptest.NewRecorder()
@@ -414,7 +403,7 @@ func (s *TwoFactorHandlerSuite) TestVerifyLoginHandler_BackupCode() {
 	handler, mockService, mockEvents, _, core := s.setupHandler()
 
 	tempToken := testutil.GenerateTempToken("user-123")
-	s.expectContinuation(core, tempToken, true)
+	s.expectContinuation(core, tempToken)
 	body := `{"temp_token":"` + tempToken + `","code":"AAAA-BBBB"}`
 	req := httptest.NewRequest(http.MethodPost, "/2fa/verify-login", bytes.NewBufferString(body))
 	w := httptest.NewRecorder()
@@ -436,27 +425,28 @@ func (s *TwoFactorHandlerSuite) TestVerifyLoginHandler_BackupCode() {
 		EmitAsync(gomock.Any(), types.EventAuth2FAVerified, gomock.Any()).
 		Return(nil)
 
-	// Mock token issuance (service handles all repository access)
-	mockService.EXPECT().
-		IssueAuthTokenAfter2FA(gomock.Any(), user, gomock.Any()).
-		Return(map[string]any{
-			"access_token":  "token_abc",
-			"refresh_token": "token_xyz",
-		}, nil)
-
 	handler.VerifyLoginHandler(w, req)
 
 	s.Equal(http.StatusOK, w.Code)
 }
 
-func (s *TwoFactorHandlerSuite) expectContinuation(core *mocks.MockCoreStorage, token string, consumed bool) {
+func (s *TwoFactorHandlerSuite) expectContinuation(core *mocks.MockCoreStorage, token string) {
 	ctrl := gomock.NewController(s.T())
 	repo := mocks.NewMockTokenRepository(ctrl)
 	core.EXPECT().Tokens().Return(repo).AnyTimes()
 	repo.EXPECT().FindByToken(gomock.Any(), testutil.TestSecurityManager().HashRefreshToken(token)).Return(&models.Token{ID: "pending-1", UserID: "user-123", Type: "2fa_pending", ExpiresAt: time.Now().Add(time.Minute)}, nil)
-	if consumed {
-		repo.EXPECT().MarkAsUsed(gomock.Any(), "pending-1").Return(nil)
-	}
+}
+
+// fakeResumer stands in for the completion engine, which consumes the
+// continuation and issues the credentials.
+type fakeResumer struct{}
+
+func (fakeResumer) Complete(context.Context, types.AuthenticationEvidence) (types.AuthenticationResult, *types.GoAuthError) {
+	return types.AuthenticationResult{Status: types.Denied}, types.NewInternalError("not used")
+}
+
+func (fakeResumer) Resume(context.Context, string, types.LoginChallengeType) (types.AuthenticationResult, *types.GoAuthError) {
+	return types.AuthenticationResult{Status: types.Authenticated, AccessToken: "token_abc", RefreshToken: "token_xyz"}, nil
 }
 
 func (s *TwoFactorHandlerSuite) TestVerifyLoginRejectsUserIDWithoutPrimaryAuthentication() {

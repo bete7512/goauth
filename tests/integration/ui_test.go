@@ -179,7 +179,7 @@ func TestUI_RefusesToStartWithoutCookies(t *testing.T) {
 	for _, mode := range []types.AuthMode{types.AuthModeBearer} {
 		a, err := auth.New(&config.Config{
 			Storage:   h.NewStore(t),
-			Security:  types.SecurityConfig{JwtSecretKey: strings.Repeat("k", 32), EncryptionKey: strings.Repeat("e", 32), AuthMode: mode},
+			Security:  types.SecurityConfig{JwtSecretKey: strings.Repeat("k", 32), EncryptionKey: strings.Repeat("e", 32), AuthMode: mode, HashSaltLength: 4},
 			RateLimit: &config.RateLimitModuleConfig{Disabled: true},
 			Migration: config.MigrationConfig{Auto: true},
 		})

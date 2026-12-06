@@ -76,7 +76,7 @@ The interceptor runs at priority 100, before the organization interceptor at 50.
 
 `Required: true` rejects completion for users without an enabled factor. It does not provide an unauthenticated enrollment flow: the setup routes require an access credential. Plan enrollment before enabling this requirement. The signup hook currently logs the requirement; it does not enroll users.
 
-The named `twofactor.verify` route middleware is currently a pass-through implementation. Do not treat its registration as per-route step-up enforcement. Login/refresh enforcement comes from the completion interceptor. The library does not currently expose a general HTTP endpoint for resolving every possible custom challenge type.
+The module adds no route middleware: login and refresh enforcement comes from the completion interceptor, and there is no per-route step-up check. The library does not currently expose a general HTTP endpoint for resolving every possible custom challenge type.
 
 ## Storage
 
@@ -84,6 +84,6 @@ Temporary credentials are purpose-bound signed tokens backed by hashed token rec
 
 ## Events
 
-Setup verification and disable emit `EventAuth2FAEnabled` and `EventAuth2FADisabled`. `EventAuth2FAVerified` exists, but the normal shared-completer resume branch returns before the legacy handler emission; do not assume it fires for every completed login. Durable completion can emit `authentication.completed` when configured.
+Setup verification and disable emit `EventAuth2FAEnabled` and `EventAuth2FADisabled`. `EventAuth2FAVerified` fires when a sign-in's second factor is accepted at `/2fa/verify-login`. Durable completion can emit `authentication.completed` when configured.
 
 Subscribe to enabled/disabled events with `a.On` before initialization to send your own alerts. The Notification module has no `Enable2FANotifications` option or built-in subscription to these events.

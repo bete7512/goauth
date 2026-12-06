@@ -30,7 +30,7 @@ defer a.Close()
 
 ```go
 for _, module := range []config.Component{
-    session.New(&config.SessionModuleConfig{EnableSessionManagement: true}),
+    session.New(nil),
     twofactor.New(),
     admin.New(nil),
 } {
