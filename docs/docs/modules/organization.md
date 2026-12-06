@@ -2,7 +2,7 @@
 id: organization
 title: Organization
 seoTitle: "Multi-tenant organizations in Go (B2B SaaS)"
-description: "Multi-tenant organizations for Go SaaS apps with GoAuth: workspaces, owner, admin and member roles, member invitations, organization switching and org-scoped JWTs."
+description: "Multi-tenant organizations for Go SaaS apps with GoAuth: workspaces, owner and admin plus your own member roles, invitations, org switching and org JWTs."
 keywords: ["golang multi tenant", "go organizations", "b2b saas auth go", "workspace management go", "multi tenancy golang"]
 sidebar_label: Organization
 sidebar_position: 12
@@ -17,7 +17,7 @@ The Organization module adds multi-tenant organization support to your Go applic
 ## Capabilities
 
 - **Multi-Organization Membership** — Users can belong to multiple organizations simultaneously. Each membership has an independent role.
-- **Role Hierarchy** — Three built-in roles: `owner` (full control, can delete org), `admin` (manage members and invitations), `member` (read access). Membership is checked by middleware and privileged changes by services. Unrecognized role strings do not receive member privileges.
+- **Role Hierarchy** — Each member holds one role: `owner` (full control, can delete org), `admin` (manage members and invitations), or one of the application's own member roles below admin (by default only `member`; for example `viewer` and `developer`, see [Member roles](#member-roles)). Membership is checked by middleware and privileged changes by services. Unrecognized role strings receive no privileges.
 - **Invitation Flow** — Invite users by email with a role assignment. Invitations have configurable expiry (default: 7 days), support accept/decline actions, and can be cancelled by org admins. Optional frontend callback URL for invitation acceptance.
 - **Organization Switching** — Users switch their active organization via `POST /org/switch`. The active org is embedded in JWT claims, and GoAuth rechecks current organization and membership state when validating credentials. Scope application queries using a verified principal.
 - **Org-Scoped JWT Claims** — The auth interceptor (priority 50) adds `active_org_id` and `org_role` only when an organization was selected. There is no automatic first-organization selection or `org_memberships` claim.
@@ -75,8 +75,18 @@ type Config struct {
     // Token appended as query param: {URL}?token=xxx
     // If empty, the accept endpoint returns JSON response.
     InvitationCallbackURL string
+
+    // The application's own membership roles below admin, lowest first.
+    // Default: []string{"member"}. See "Member roles".
+    MemberRoles []string
+
+    // The role of an invitation that names none. One of MemberRoles.
+    // Default: the first, lowest, of them.
+    DefaultMemberRole string
 }
 ```
+
+`Init` refuses a member role that is not 1 to 50 lowercase letters, digits, `_` or `-`, the reserved keys `owner` and `admin`, a role listed twice, and a `DefaultMemberRole` that is not listed.
 
 ## Endpoints
 
@@ -122,8 +132,40 @@ These routes require both authentication and the `org.auth` middleware, which va
 | Role     | Description                                                |
 |----------|------------------------------------------------------------|
 | `owner`  | Full control. Created automatically when a user creates an org. Can delete the org and manage all members. |
-| `admin`  | Can manage members and invitations. Cannot delete the org. |
-| `member` | Basic access. Can view org details and member list.        |
+| `admin`  | Can manage members ranked below admin, and invitations. Cannot delete the org. |
+| `member` | The default member role: basic access, can view org details and member list. Replaced by `MemberRoles` when set. |
+
+### Member roles
+
+`MemberRoles` lets the application define its own roles below admin, the way GitHub ranks Read, Triage and Write below Admin. Each member holds exactly one role, stored on the membership row, so narrowing someone from `developer` to `viewer` is one change of that row:
+
+```go
+a.Use(organization.New(&organization.Config{
+    MemberRoles:       []string{"viewer", "developer"}, // lowest first
+    DefaultMemberRole: "developer",                     // for invitations that name no role
+}))
+```
+
+The ranking is `viewer` < `developer` < `admin` < `owner`, and these rules apply everywhere a role changes:
+
+| Action | Owner | Admin |
+|--------|-------|-------|
+| Invite at a role | `admin` or any member role | a member role |
+| Change a member's role | anyone but the owner, to `admin` or any member role | a member ranked below admin, to a member role |
+| Remove a member | anyone but the owner | a member ranked below admin, or themselves |
+
+A member role gives no rights in this module: only owners and admins manage the organization. What a member role allows in the application comes from the [rbac module](./rbac.md): with `Organizations: true`, every member role is a built-in organization role, held through membership and never assigned, whose grants come from the rbac role with the same key:
+
+```go
+a.Use(rbac.New(&rbac.Config{Organizations: true, Roles: []rbac.Role{
+    {Key: "viewer", Scope: rbac.ScopeOrg, Grants: []string{"*:read"}},
+    {Key: "developer", Scope: rbac.ScopeOrg, Grants: []string{"*:read", "delivery:replay"}},
+}}))
+```
+
+A member role without such an rbac role grants nothing. Roles that can be held side by side, such as `billing`, belong in rbac as assigned roles, not in `MemberRoles`.
+
+**Changing the list.** Existing memberships and pending invitations are not rewritten. Before removing or renaming a role, move its members to another role (for example with an `UPDATE organization_members SET role = ...`). Until then a member whose role is not listed holds no rights, cannot select the organization (switching to it fails, and so does refreshing credentials that select it), and can only be moved or removed; an invitation naming such a role cannot be accepted. `types.HasMinimumRole` and `types.IsValidOrgRole` know only the built-in roles: use them to require admin or owner, and rbac permissions for anything finer.
 
 ## Models
 
@@ -148,7 +190,7 @@ These routes require both authentication and the `org.auth` middleware, which va
 | `ID`       | `string`   | UUID primary key                         |
 | `OrgID`    | `string`   | Organization UUID                        |
 | `UserID`   | `string`   | User UUID                                |
-| `Role`     | `string`   | `owner`, `admin`, or `member`            |
+| `Role`     | `string`   | `owner`, `admin`, or a member role (default `member`) |
 | `JoinedAt` | `time.Time`| When the user joined                     |
 | `UpdatedAt`| `*time.Time`| Last update timestamp                   |
 
@@ -183,9 +225,9 @@ The middleware:
 The organization module registers an auth interceptor (priority 50) that enriches JWT claims on login with:
 
 - `active_org_id` — the explicitly selected organization
-- `org_role` — the user’s current recognized role in that active organization
+- `org_role` — the user’s current role in that active organization, which may be one of the configured member roles
 
-The interceptor validates that the organization is active and the user is still a member. Switching requires an authenticated principal, preserves the original authentication time and verified methods, and runs shared completion before issuing replacement access and refresh credentials. The current switch handler requires a completed result; it does not return a new challenge continuation.
+The interceptor validates that the organization is active, the user is still a member, and the member's role is configured. Switching requires an authenticated principal, preserves the original authentication time and verified methods, and runs shared completion before issuing replacement access and refresh credentials. The current switch handler requires a completed result; it does not return a new challenge continuation.
 
 ## Events
 

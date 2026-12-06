@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/bete7512/goauth/pkg/models"
+	"github.com/bete7512/goauth/pkg/modules/organization"
 	"github.com/bete7512/goauth/pkg/modules/rbac"
 	"github.com/bete7512/goauth/pkg/types"
 	h "github.com/bete7512/goauth/tests/integration/testhelpers"
@@ -560,4 +561,76 @@ func TestRBAC_OrganizationRolesStayInsideTheOrganization(t *testing.T) {
 	mine = h.ParseJSON(t, w.Body)
 	assert.Empty(t, rolesOf(t, mine))
 	assert.Empty(t, permissionsOf(t, mine))
+}
+
+// The application's own membership roles: one role per member, ranked below
+// admin, each an organization role whose grants come from rbac's Roles.
+func TestRBAC_OrganizationMemberRoles(t *testing.T) {
+	env := h.SetupRBACWithOrganization(t,
+		&rbac.Config{Organizations: true, Roles: []rbac.Role{
+			{Key: "viewer", Scope: rbac.ScopeOrg, Grants: []string{"*:read"}},
+			{Key: "developer", Scope: rbac.ScopeOrg, Grants: []string{"*:read", "delivery:replay"}},
+		}},
+		&organization.Config{MemberRoles: []string{"viewer", "developer"}, DefaultMemberRole: "developer", InvitationCallbackURL: "https://app.example.com/invitations"},
+	)
+	events := h.RecordEvents(env.Auth, types.EventOrgInvitationSent)
+	env.Mux.Handle("POST /deliveries/{id}/replay", env.Auth.RequireAuth(env.Authz.Require("delivery:replay")(h.OK)))
+	replay := func(token string) int {
+		return h.JSONPost(env.Mux, "/deliveries/7/replay", map[string]interface{}{}, h.AuthHeader(token)).Code
+	}
+
+	_, ownerBase := h.SignupUser(t, env.Mux, "roles-owner@example.com")
+	adminID, adminBase := h.SignupUser(t, env.Mux, "roles-admin@example.com")
+	devID, devBase := h.SignupUser(t, env.Mux, "roles-dev@example.com")
+	orgID := h.CreateOrg(t, env.Mux, ownerBase, "Roles org")
+	owner := h.SwitchOrg(t, env.Mux, ownerBase, orgID)
+	members := "/auth/org/" + orgID + "/members/"
+
+	// An invitation without a role gives the default role; the owner can
+	// invite an admin.
+	w := h.JSONPost(env.Mux, "/auth/org/"+orgID+"/invite", map[string]interface{}{"email": "roles-dev@example.com"}, h.AuthHeader(owner))
+	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+	assert.Equal(t, "developer", h.ParseJSON(t, w.Body)["data"].(map[string]interface{})["role"])
+	w = h.JSONPost(env.Mux, "/auth/org/"+orgID+"/invite", map[string]interface{}{"email": "roles-admin@example.com", "role": "admin"}, h.AuthHeader(owner))
+	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+	for _, email := range []string{"roles-dev@example.com", "roles-admin@example.com"} {
+		w = h.JSONPost(env.Mux, "/auth/org/invitations/accept", map[string]interface{}{"token": h.OrgInvitationToken(t, events, email)})
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	}
+	admin := h.SwitchOrg(t, env.Mux, adminBase, orgID)
+	dev := h.SwitchOrg(t, env.Mux, devBase, orgID)
+
+	assert.Equal(t, http.StatusOK, replay(dev), "a developer replays deliveries")
+	w = h.JSONGet(env.Mux, "/auth/me/permissions", h.AuthHeader(dev))
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.Equal(t, []string{"developer"}, rolesOf(t, h.ParseJSON(t, w.Body)))
+
+	// An admin moves members between the roles below admin, and the change
+	// applies at once: permissions are read from the membership.
+	w = h.JSONPut(env.Mux, members+devID, map[string]interface{}{"role": "viewer"}, h.AuthHeader(admin))
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.Equal(t, http.StatusForbidden, replay(dev), "a viewer does not")
+
+	// Nobody grants above their own rank, and roles that are not configured
+	// are refused.
+	w = h.JSONPut(env.Mux, members+devID, map[string]interface{}{"role": "admin"}, h.AuthHeader(admin))
+	assert.Equal(t, http.StatusForbidden, w.Code, w.Body.String())
+	assert.Equal(t, string(types.ErrOrgInsufficientRole), h.ErrorCode(t, h.ParseJSON(t, w.Body)))
+	w = h.JSONPost(env.Mux, "/auth/org/"+orgID+"/invite", map[string]interface{}{"email": "other@example.com", "role": "admin"}, h.AuthHeader(admin))
+	assert.Equal(t, http.StatusForbidden, w.Code, w.Body.String())
+	w = h.JSONPost(env.Mux, "/auth/org/"+orgID+"/invite", map[string]interface{}{"email": "other@example.com", "role": "member"}, h.AuthHeader(owner))
+	assert.Equal(t, http.StatusBadRequest, w.Code, w.Body.String())
+	w = h.JSONPut(env.Mux, members+adminID, map[string]interface{}{"role": "viewer"}, h.AuthHeader(admin))
+	assert.Equal(t, http.StatusForbidden, w.Code, "an admin cannot change another admin, or themselves")
+
+	// The owner can make an admin; the membership role is never assigned
+	// through rbac.
+	w = h.JSONPut(env.Mux, members+devID, map[string]interface{}{"role": "admin"}, h.AuthHeader(owner))
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	w = h.JSONPut(env.Mux, "/auth/org/"+orgID+"/members/"+adminID+"/roles", map[string]interface{}{"roles": []string{"viewer"}}, h.AuthHeader(owner))
+	assert.Equal(t, http.StatusConflict, w.Code, w.Body.String())
+
+	w = h.JSONGet(env.Mux, members+devID, h.AuthHeader(owner))
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.Equal(t, "admin", h.ParseJSON(t, w.Body)["data"].(map[string]interface{})["role"])
 }

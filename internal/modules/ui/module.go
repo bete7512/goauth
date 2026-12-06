@@ -345,6 +345,12 @@ func (m *UIModule) orgAdmin() orgservices.AdminService {
 	return organization.AdminServiceOf(module)
 }
 
+// orgRoles returns the organization module's membership roles, ranked.
+func (m *UIModule) orgRoles() orgservices.Roles {
+	module, _ := lookup[*organization.OrganizationModule](m, types.OrganizationModule)
+	return organization.RolesOf(module)
+}
+
 func (m *UIModule) invitationService() invitationservices.InvitationService {
 	module, ok := lookup[*invitation.InvitationModule](m, types.InvitationModule)
 	if !ok {

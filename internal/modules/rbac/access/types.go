@@ -75,6 +75,9 @@ const (
 	RoleSuperAdmin = "super_admin"
 	// RoleOwner, RoleAdmin and RoleMember mirror the organization module's
 	// membership role. They are implied by membership and never assigned.
+	// RoleMember is the default member role; the organization module's
+	// MemberRoles replaces it with the application's own, each implied in
+	// the same way.
 	RoleOwner  = "owner"
 	RoleAdmin  = "admin"
 	RoleMember = "member"

@@ -2131,7 +2131,7 @@ Returns a specific member with their user details. Same shape as a single item i
 {"role": "admin"}
 ```
 
-Valid roles: `owner`, `admin`, `member`.
+Valid roles: `admin`, or a member role (the organization module's `MemberRoles`, default `member`); `owner` only for the owner, whose role cannot change. The owner changes anyone else's role; an admin changes only members ranked below admin, to a member role. **Errors:** `400` `INVALID_REQUEST_BODY` (role not configured), `403` `ORG_INSUFFICIENT_ROLE` (outranked), `403` `ORG_CANNOT_REMOVE_OWNER`.
 
 **Response** `200`:
 ```json
@@ -2173,7 +2173,7 @@ Valid roles: `owner`, `admin`, `member`.
 }
 ```
 
-`role` is optional (defaults to `member`). Valid values: `owner`, `admin`, `member`.
+`role` is optional (defaults to `DefaultMemberRole`, by default `member`). Valid values: `admin`, or a member role configured in `MemberRoles`. An admin invites only at a member role.
 
 **Response** `201`:
 ```json

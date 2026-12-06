@@ -3,6 +3,7 @@ package rbac
 import (
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/bete7512/goauth/internal/modules/rbac/access"
 	"github.com/bete7512/goauth/internal/modules/rbac/services"
@@ -58,7 +59,8 @@ const (
 // built-in ones.
 type Config struct {
 	// Organizations turns on roles inside organizations. It requires the
-	// organization module: a member's owner, admin or member role becomes a
+	// organization module: a member's membership role (owner, admin, or one
+	// of the organization module's MemberRoles, by default member) becomes a
 	// built-in role, and custom roles can be created and assigned per
 	// organization. When false, every role is application-wide.
 	Organizations bool
@@ -74,8 +76,11 @@ type Config struct {
 	Teams bool
 
 	// Roles are roles defined in code. They can be assigned but not changed
-	// through the API. A role with the key "owner", "admin" or "member" that
-	// applies to organizations replaces what that membership role grants.
+	// through the API. A role that applies to organizations and has the key
+	// of a membership role ("owner", "admin", or one of the organization
+	// module's MemberRoles, by default "member") replaces what that
+	// membership role grants; it is held through membership and never
+	// assigned. A member role without such a role grants nothing.
 	Roles []Role
 
 	// Permissions and Strict give a fixed catalog. With Strict set, a
@@ -123,7 +128,7 @@ var (
 	ownerGrants      = []string{access.Wildcard, access.ReservedNamespace + ".*:*"}
 	// An organization admin may do anything with the application's own
 	// resources and may see roles, but handing roles out stays with the
-	// owner, as changing member roles does in the organization module.
+	// owner, as making admins does in the organization module.
 	adminGrants = []string{access.Wildcard, access.PermRolesRead, access.PermAssignmentsRead}
 	// A team lead may do anything with the application's own resources in
 	// the team and beneath it; GoAuth's own permissions stay with the
@@ -132,8 +137,9 @@ var (
 )
 
 // roleTable builds the roles defined in code, by scope and key, from the
-// built-in ones and the configured ones.
-func (c *Config) roleTable() (map[access.ScopeType]map[string]access.Role, error) {
+// built-in ones and the configured ones. memberRoles are the organization
+// module's membership roles below admin; empty means "member".
+func (c *Config) roleTable(memberRoles []string) (map[access.ScopeType]map[string]access.Role, error) {
 	table := map[access.ScopeType]map[string]access.Role{
 		access.ScopeGlobal: {
 			access.RoleSuperAdmin: {
@@ -158,9 +164,23 @@ func (c *Config) roleTable() (map[access.ScopeType]map[string]access.Role, error
 	}
 	if c.Organizations {
 		table[access.ScopeOrg] = map[string]access.Role{
-			access.RoleOwner:  {Key: access.RoleOwner, Name: "Owner", Description: "The organization's owner.", Scope: access.ScopeOrg, Grants: ownerGrants},
-			access.RoleAdmin:  {Key: access.RoleAdmin, Name: "Admin", Description: "Organization members with the admin role.", Scope: access.ScopeOrg, Grants: adminGrants},
-			access.RoleMember: {Key: access.RoleMember, Name: "Member", Description: "Every other organization member.", Scope: access.ScopeOrg, Grants: []string{}},
+			access.RoleOwner: {Key: access.RoleOwner, Name: "Owner", Description: "The organization's owner.", Scope: access.ScopeOrg, Grants: ownerGrants},
+			access.RoleAdmin: {Key: access.RoleAdmin, Name: "Admin", Description: "Organization members with the admin role.", Scope: access.ScopeOrg, Grants: adminGrants},
+		}
+		if len(memberRoles) == 0 {
+			memberRoles = []string{access.RoleMember}
+		}
+		for _, key := range memberRoles {
+			if key == access.RoleSuperAdmin || key == access.RoleOwner || key == access.RoleAdmin || !services.ValidRoleKey(key) {
+				return nil, fmt.Errorf("the organization module's member role %q cannot be a role: the key is reserved or malformed", key)
+			}
+			// Keys are lowercase ASCII, so the first byte is the first letter.
+			name := strings.ToUpper(key[:1]) + key[1:]
+			role := access.Role{Key: key, Name: name, Description: "Organization members with the " + key + " role.", Scope: access.ScopeOrg, Grants: []string{}}
+			if key == access.RoleMember && len(memberRoles) == 1 {
+				role.Name, role.Description = "Member", "Every other organization member."
+			}
+			table[access.ScopeOrg][key] = role
 		}
 	}
 

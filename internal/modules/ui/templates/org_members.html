@@ -9,7 +9,7 @@
     <div class="card-head"><div><h2>Add a member</h2><p>Adds an existing user right away, without an invitation.</p></div></div>
     <div class="card-body stack">
       <div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" required></div>
-      <div class="field"><label for="role">Role</label><select class="input" id="role" name="role"><option value="member">Member</option><option value="admin">Admin</option></select></div>
+      <div class="field"><label for="role">Role</label><select class="input" id="role" name="role">{{range .Page.Roles}}<option value="{{.}}" {{if eq . $.Page.DefaultRole}}selected{{end}}>{{roleLabel .}}</option>{{end}}</select></div>
     </div>
     <div class="card-foot"><button class="btn btn-primary" type="submit">{{template "icon-plus"}}<span>Add member</span></button></div>
   </form>
@@ -28,8 +28,8 @@
           <form class="inline" method="post" action="{{$.Base}}/orgs/{{$o.ID}}/members/{{.Member.UserID}}/role">
             <label class="sr-only" for="role-{{.Member.UserID}}">Role</label>
             <select class="select" id="role-{{.Member.UserID}}" name="role" data-autosubmit>
-              <option value="member" {{if eq .Member.Role "member"}}selected{{end}}>Member</option>
-              <option value="admin" {{if eq .Member.Role "admin"}}selected{{end}}>Admin</option>
+              {{$current := .Member.Role}}{{if not (contains $.Page.Roles $current)}}<option value="" selected disabled>{{$current}} (not configured)</option>{{end}}
+              {{range $.Page.Roles}}<option value="{{.}}" {{if eq . $current}}selected{{end}}>{{roleLabel .}}</option>{{end}}
             </select>
             <noscript><button class="btn btn-sm" type="submit">Save</button></noscript>
           </form>{{end}}</td>

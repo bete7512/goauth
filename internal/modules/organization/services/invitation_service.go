@@ -40,6 +40,7 @@ type invitationService struct {
 	invitationExpiry time.Duration
 	callbackURL      string
 	maxMembersPerOrg int
+	roles            Roles
 }
 
 func NewInvitationService(
@@ -51,6 +52,7 @@ func NewInvitationService(
 	invitationExpiry time.Duration,
 	callbackURL string,
 	maxMembersPerOrg int,
+	roles Roles,
 ) *invitationService {
 	return &invitationService{
 		deps:             deps,
@@ -61,6 +63,7 @@ func NewInvitationService(
 		invitationExpiry: invitationExpiry,
 		callbackURL:      callbackURL,
 		maxMembersPerOrg: maxMembersPerOrg,
+		roles:            roles,
 	}
 }
 
@@ -69,15 +72,16 @@ func (s *invitationService) Invite(ctx context.Context, orgID string, req *dto.I
 }
 
 // invite sends an invitation. checkRank requires the inviter to be the
-// owner, or an admin inviting a member; the administrators' service skips it
-// because a super admin may invite anyone to any organization.
+// owner, or an admin inviting at a role below admin; the administrators'
+// service skips it because a super admin may invite anyone to any
+// organization.
 func (s *invitationService) invite(ctx context.Context, orgID string, req *dto.InviteRequest, inviterID string, checkRank bool) (*models.OrgInvitation, *types.GoAuthError) {
 	role := req.Role
 	if role == "" {
-		role = string(types.OrgRoleMember)
+		role = s.roles.Default()
 	}
-	if role != string(types.OrgRoleAdmin) && role != string(types.OrgRoleMember) {
-		return nil, types.NewValidationError("invitations can grant only admin or member roles")
+	if !s.roles.CanGrant(role) {
+		return nil, types.NewValidationError("invalid role: invitations can grant " + s.roles.describeGrantable())
 	}
 
 	// Check if invitee is already a member (by email lookup)
@@ -128,7 +132,7 @@ func (s *invitationService) invite(ctx context.Context, orgID string, req *dto.I
 	}
 	if checkRank && inviterID != org.OwnerID {
 		actor, err := s.memberRepo.FindByOrgAndUser(ctx, orgID, inviterID)
-		if err != nil || actor.Role != string(types.OrgRoleAdmin) || role != string(types.OrgRoleMember) {
+		if err != nil || actor == nil || !s.roles.Manages(actor.Role, role) {
 			return nil, types.NewOrgInsufficientRoleError()
 		}
 	}
@@ -228,7 +232,9 @@ func (s *invitationService) AcceptInvitation(ctx context.Context, token, name, p
 	if time.Now().After(inv.ExpiresAt) {
 		return nil, types.NewInvitationExpiredError()
 	}
-	if inv.Role != string(types.OrgRoleAdmin) && inv.Role != string(types.OrgRoleMember) {
+	// An invitation whose role is no longer configured is refused rather
+	// than turned into a membership no role describes.
+	if !s.roles.CanGrant(inv.Role) {
 		return nil, types.NewOrgInsufficientRoleError()
 	}
 

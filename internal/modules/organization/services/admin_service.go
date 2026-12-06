@@ -40,8 +40,8 @@ type AdminService interface {
 	// invitations.
 	DeleteOrganization(ctx context.Context, orgID string) *types.GoAuthError
 	ListMembers(ctx context.Context, orgID string, opts models.MemberListOpts) ([]AdminMember, int64, *types.GoAuthError)
-	// ChangeMemberRole sets a member's role to admin or member. The owner's
-	// role changes only through TransferOwnership.
+	// ChangeMemberRole sets a member's role to admin or one of the member
+	// roles. The owner's role changes only through TransferOwnership.
 	ChangeMemberRole(ctx context.Context, orgID, userID string, role types.OrgRole) *types.GoAuthError
 	// RemoveMember removes a member other than the owner.
 	RemoveMember(ctx context.Context, orgID, userID string) *types.GoAuthError
@@ -60,7 +60,7 @@ type AdminService interface {
 	// UpdateOrganization changes an organization's name and logo.
 	UpdateOrganization(ctx context.Context, orgID, name, logoURL string) (*models.Organization, *types.GoAuthError)
 	// AddMember adds an existing user to an organization directly, without
-	// an invitation, as an admin or member.
+	// an invitation, as an admin or with one of the member roles.
 	AddMember(ctx context.Context, orgID, email string, role types.OrgRole) *types.GoAuthError
 }
 
@@ -69,13 +69,14 @@ type adminService struct {
 	store       types.OrganizationStorage
 	users       models.UserRepository
 	invitations *invitationService
+	roles       Roles
 }
 
 // NewAdminService creates the administrators' organization service.
 // invitations sends the invitations administrators make; it may be nil,
-// and inviting is then unavailable.
-func NewAdminService(deps config.ModuleDependencies, store types.OrganizationStorage, users models.UserRepository, invitations *invitationService) *adminService {
-	return &adminService{deps: deps, store: store, users: users, invitations: invitations}
+// and inviting is then unavailable. roles ranks the membership roles.
+func NewAdminService(deps config.ModuleDependencies, store types.OrganizationStorage, users models.UserRepository, invitations *invitationService, roles Roles) *adminService {
+	return &adminService{deps: deps, store: store, users: users, invitations: invitations, roles: roles}
 }
 
 // InviteMember sends an invitation to join an organization, as the acting
@@ -216,8 +217,8 @@ func (s *adminService) ChangeMemberRole(ctx context.Context, orgID, userID strin
 	if authErr != nil {
 		return authErr
 	}
-	if role != types.OrgRoleAdmin && role != types.OrgRoleMember {
-		return types.NewValidationError("role must be admin or member; use ownership transfer to change the owner")
+	if !s.roles.CanGrant(string(role)) {
+		return types.NewValidationError("role must be " + s.roles.describeGrantable() + "; use ownership transfer to change the owner")
 	}
 	org, authErr := s.find(ctx, orgID)
 	if authErr != nil {
@@ -423,8 +424,8 @@ func (s *adminService) AddMember(ctx context.Context, orgID, email string, role 
 	if authErr != nil {
 		return authErr
 	}
-	if role != types.OrgRoleAdmin && role != types.OrgRoleMember {
-		return types.NewValidationError("role must be admin or member")
+	if !s.roles.CanGrant(string(role)) {
+		return types.NewValidationError("role must be " + s.roles.describeGrantable())
 	}
 	org, authErr := s.find(ctx, orgID)
 	if authErr != nil {

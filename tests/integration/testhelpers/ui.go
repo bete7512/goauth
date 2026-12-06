@@ -45,7 +45,8 @@ type UIOptions struct {
 	RateLimit     *config.RateLimitModuleConfig
 	Session       bool
 	Organizations bool
-	Teams         bool // implies Organizations
+	Organization  *organization.Config // implies Organizations
+	Teams         bool                 // implies Organizations
 	Invitations   bool
 	IDP           bool
 	OAuth         bool
@@ -104,8 +105,8 @@ func SetupUI(t *testing.T, opts UIOptions) *UIEnv {
 	if opts.Session {
 		require.NoError(t, authInstance.Use(sessionModule()))
 	}
-	if opts.Organizations || opts.Teams {
-		require.NoError(t, authInstance.Use(organization.New(nil)))
+	if opts.Organizations || opts.Teams || opts.Organization != nil {
+		require.NoError(t, authInstance.Use(organization.New(opts.Organization)))
 	}
 	if opts.Teams {
 		require.NoError(t, authInstance.Use(team.New(nil)))

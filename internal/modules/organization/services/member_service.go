@@ -23,10 +23,13 @@ type memberService struct {
 	orgRepo    models.OrganizationRepository
 	userRepo   models.UserRepository
 	maxMembers int
+	roles      Roles
 }
 
-func NewMemberService(deps config.ModuleDependencies, memberRepo models.OrganizationMemberRepository, orgRepo models.OrganizationRepository, userRepo models.UserRepository, maxMembers int) *memberService {
-	return &memberService{deps: deps, memberRepo: memberRepo, orgRepo: orgRepo, userRepo: userRepo, maxMembers: maxMembers}
+// NewMemberService creates the service behind the member routes. roles ranks
+// the membership roles; its zero value has only owner, admin and member.
+func NewMemberService(deps config.ModuleDependencies, memberRepo models.OrganizationMemberRepository, orgRepo models.OrganizationRepository, userRepo models.UserRepository, maxMembers int, roles Roles) *memberService {
+	return &memberService{deps: deps, memberRepo: memberRepo, orgRepo: orgRepo, userRepo: userRepo, maxMembers: maxMembers, roles: roles}
 }
 
 func (s *memberService) ListMembers(ctx context.Context, orgID string, opts models.MemberListOpts) ([]*dto.MemberWithUser, int64, *types.GoAuthError) {
@@ -69,8 +72,9 @@ func (s *memberService) GetMember(ctx context.Context, orgID, userID string) (*d
 }
 
 func (s *memberService) UpdateRole(ctx context.Context, orgID, targetUserID string, newRole types.OrgRole, actorID string) *types.GoAuthError {
-	if !types.IsValidOrgRole(string(newRole)) {
-		return types.NewValidationError("invalid role: must be owner, admin, or member")
+	role := string(newRole)
+	if !s.roles.Valid(role) {
+		return types.NewValidationError("invalid role: must be " + s.roles.describeAll())
 	}
 
 	// Get org to check ownership
@@ -87,8 +91,8 @@ func (s *memberService) UpdateRole(ctx context.Context, orgID, targetUserID stri
 		return types.NewOrgCannotRemoveOwnerError()
 	}
 	// Ownership is represented by Organization.OwnerID. Role edits cannot
-	// transfer it, and only the actual owner may grant administrative roles.
-	if actorID == "" || actorID != org.OwnerID || (newRole == types.OrgRoleOwner && targetUserID != org.OwnerID) {
+	// transfer it.
+	if actorID == "" || (newRole == types.OrgRoleOwner && targetUserID != org.OwnerID) {
 		return types.NewOrgInsufficientRoleError()
 	}
 
@@ -99,14 +103,25 @@ func (s *memberService) UpdateRole(ctx context.Context, orgID, targetUserID stri
 		}
 		return types.NewInternalError("failed to find member").Wrap(err)
 	}
+	// The owner changes anyone's role. Anyone else must be an admin who
+	// ranks above both the member's current role and the new one.
+	if actorID != org.OwnerID {
+		actor, err := s.memberRepo.FindByOrgAndUser(ctx, orgID, actorID)
+		if err != nil || actor == nil || !s.roles.Manages(actor.Role, member.Role) || !s.roles.Manages(actor.Role, role) {
+			return types.NewOrgInsufficientRoleError()
+		}
+	}
+	if member.Role == role {
+		return nil
+	}
 
-	member.Role = string(newRole)
+	member.Role = role
 	if err := s.memberRepo.Update(ctx, member); err != nil {
 		return types.NewInternalError("failed to update member role").Wrap(err)
 	}
 
 	_ = s.deps.Events.EmitAsync(ctx, types.EventOrgMemberRoleChanged, &types.OrgMemberEventData{
-		OrgID: orgID, OrgName: org.Name, UserID: targetUserID, Role: string(newRole), ActorID: actorID,
+		OrgID: orgID, OrgName: org.Name, UserID: targetUserID, Role: role, ActorID: actorID,
 	})
 
 	return nil
@@ -138,7 +153,7 @@ func (s *memberService) RemoveMember(ctx context.Context, orgID, targetUserID, a
 	}
 	if actorID != org.OwnerID && actorID != targetUserID {
 		actor, err := s.memberRepo.FindByOrgAndUser(ctx, orgID, actorID)
-		if err != nil || actor.Role != string(types.OrgRoleAdmin) || target.Role != string(types.OrgRoleMember) {
+		if err != nil || actor == nil || !s.roles.Manages(actor.Role, target.Role) {
 			return types.NewOrgInsufficientRoleError()
 		}
 	}

@@ -10,6 +10,7 @@ import (
 
 	"github.com/bete7512/goauth/internal/interceptor"
 	"github.com/bete7512/goauth/internal/mocks"
+	"github.com/bete7512/goauth/internal/modules/organization"
 	"github.com/bete7512/goauth/internal/modules/rbac"
 	"github.com/bete7512/goauth/pkg/config"
 	"github.com/bete7512/goauth/pkg/models"
@@ -612,4 +613,63 @@ func (s *ModuleSuite) TestNewCopiesTheConfiguration() {
 	f.holds("viewer")
 	s.False(f.module.Can(signedIn(""), "invoice:delete"))
 	s.True(f.module.Can(signedIn(""), "invoice:read"))
+}
+
+// --- membership roles of the application's own ---
+
+// withOrganization makes the organization module, configured with cfg,
+// visible to the rbac module as it is when both are registered.
+func (f *fixture) withOrganization(cfg *organization.Config) {
+	module := organization.New(cfg)
+	f.deps.Lookup = func(name string) (config.Module, bool) {
+		if name == string(types.OrganizationModule) {
+			return module, true
+		}
+		return nil, false
+	}
+}
+
+func (s *ModuleSuite) TestMemberRoles_AreImpliedOrganizationRoles() {
+	f := s.build(&rbac.Config{Organizations: true, Roles: []rbac.Role{
+		{Key: "viewer", Scope: rbac.ScopeOrg, Grants: []string{"*:read"}},
+		{Key: "developer", Scope: rbac.ScopeOrg, Grants: []string{"*:read", "delivery:replay"}},
+		// Not a membership role any more: an ordinary role, held only when assigned.
+		{Key: "member", Scope: rbac.ScopeOrg, Grants: []string{"*:read"}},
+	}})
+	f.withOrganization(&organization.Config{MemberRoles: []string{"viewer", "developer"}})
+	s.Require().NoError(f.module.Init(context.Background(), f.deps))
+	f.holds()
+	f.memberOf(testOrg, "developer")
+	f.memberOf(otherOrg, "member")
+
+	s.True(f.module.Can(signedIn(testOrg), "delivery:replay"), "developer's grants come from the role with its key")
+	s.False(f.module.Can(signedIn(testOrg), "invoice:delete"))
+	s.False(f.module.Can(signedIn(otherOrg), "invoice:read"),
+		"a membership role the organization module does not list grants nothing, even when a role with that key exists")
+
+	var authErr *types.GoAuthError
+	s.ErrorAs(f.module.Assign(context.Background(), testUser, "viewer", rbac.InOrg(testOrg)), &authErr)
+	s.Equal(types.ErrRBACRoleSystem, authErr.Code, "a membership role is never assigned")
+}
+
+func (s *ModuleSuite) TestMemberRoles_WithoutRolesGrantNothing() {
+	f := s.build(&rbac.Config{Organizations: true})
+	f.withOrganization(&organization.Config{MemberRoles: []string{"viewer", "developer"}})
+	s.Require().NoError(f.module.Init(context.Background(), f.deps))
+	f.holds()
+	f.memberOf(testOrg, "developer")
+
+	s.False(f.module.Can(signedIn(testOrg), "invoice:read"))
+	granted, err := f.module.Permissions(signedIn(testOrg))
+	s.NoError(err)
+	s.Empty(granted)
+}
+
+func (s *ModuleSuite) TestMemberRoles_ReservedKeyRefused() {
+	f := s.build(&rbac.Config{Organizations: true})
+	f.withOrganization(&organization.Config{MemberRoles: []string{"super_admin"}})
+	err := f.module.Init(context.Background(), f.deps)
+	s.Error(err)
+	s.True(config.IsConfigErr(err))
+	s.Contains(err.Error(), "super_admin")
 }
