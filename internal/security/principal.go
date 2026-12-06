@@ -62,8 +62,11 @@ func ValidateAccess(ctx context.Context, cfg *config.Config, manager types.Secur
 		if store.Organization() == nil {
 			return denied, types.NewUnauthorizedError()
 		}
+		// The organization module checks the role against its configured
+		// roles when it issues the token; here only the membership matters.
+		// A role that is not configured grants nothing in either module.
 		member, err := store.Organization().Members().FindByOrgAndUser(ctx, principal.OrganizationID, userID)
-		if err != nil || member == nil || !types.HasMinimumRole(member.Role, types.OrgRoleMember) {
+		if err != nil || member == nil || member.Role == "" {
 			return denied, types.NewUnauthorizedError()
 		}
 		org, err := store.Organization().Organizations().FindByID(ctx, principal.OrganizationID)

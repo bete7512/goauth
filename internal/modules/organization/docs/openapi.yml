@@ -308,8 +308,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [owner, admin, member]
-          description: Filter members by role
+          description: Filter members by role (owner, admin, or one of the configured member roles)
       responses:
         '200':
           description: Successful response
@@ -377,7 +376,10 @@ paths:
       tags:
         - Members
       summary: Update member role
-      description: Change a member's role. Requires admin or owner role. Cannot demote the org owner.
+      description: >-
+        Change a member's role. The owner changes anyone's role but their own;
+        an admin changes only members ranked below admin, to a role below
+        admin. Cannot demote the org owner.
       security:
         - BearerAuth: []
       parameters:
@@ -413,7 +415,10 @@ paths:
       tags:
         - Members
       summary: Remove member
-      description: Remove a member from the organization. Requires admin or owner role. Cannot remove the org owner.
+      description: >-
+        Remove a member from the organization. Requires admin or owner role:
+        the owner removes anyone else, an admin removes members ranked below
+        admin, or themselves. Cannot remove the org owner.
       security:
         - BearerAuth: []
       parameters:
@@ -442,7 +447,10 @@ paths:
       tags:
         - Invitations
       summary: Send invitation
-      description: Invite a user to the organization by email. Requires admin or owner role. Checks for duplicate invitations and member limits.
+      description: >-
+        Invite a user to the organization by email. Requires admin or owner
+        role; an admin invites only at a role below admin. Checks for
+        duplicate invitations and member limits.
       security:
         - BearerAuth: []
       parameters:
@@ -684,7 +692,8 @@ components:
           format: uuid
         role:
           type: string
-          enum: [owner, admin, member]
+          description: owner, admin, or one of the member roles configured in MemberRoles (default member)
+          example: member
         joined_at:
           type: string
           format: date-time
@@ -743,7 +752,8 @@ components:
           format: email
         role:
           type: string
-          enum: [owner, admin, member]
+          description: admin, or one of the member roles configured in MemberRoles (default member)
+          example: member
         inviter_id:
           type: string
           format: uuid
@@ -815,9 +825,12 @@ components:
           description: Email of the user to invite
         role:
           type: string
-          enum: [admin, member]
-          default: member
-          description: Role to assign. Cannot invite as owner.
+          description: >-
+            Role to assign: admin, or one of the member roles configured in
+            MemberRoles. Omitted, it is DefaultMemberRole (default member).
+            Cannot invite as owner. An admin can invite only at a role below
+            admin.
+          example: member
 
     AcceptInvitationRequest:
       type: object
@@ -878,5 +891,8 @@ components:
       properties:
         role:
           type: string
-          enum: [owner, admin, member]
-          description: New role for the member
+          description: >-
+            New role for the member: admin, or one of the member roles
+            configured in MemberRoles. owner is accepted only for the owner,
+            whose role cannot change.
+          example: member

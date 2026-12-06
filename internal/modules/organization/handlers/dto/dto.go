@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/bete7512/goauth/pkg/models"
-	"github.com/bete7512/goauth/pkg/types"
 )
 
 // ── Request DTOs ────────────────────────────────────────────────────────────
@@ -47,7 +46,9 @@ func (r *UpdateOrgRequest) Validate() error {
 	return nil
 }
 
-// InviteRequest represents organization invitation request
+// InviteRequest represents organization invitation request. Role is admin or
+// one of the configured member roles; empty means the default member role.
+// The service checks it against the configuration.
 type InviteRequest struct {
 	Email string `json:"email"`
 	Role  string `json:"role,omitempty"`
@@ -60,13 +61,11 @@ func (r *InviteRequest) Validate() error {
 	if !isValidEmail(r.Email) {
 		return fmt.Errorf("invalid email format")
 	}
-	if r.Role != "" && !types.IsValidOrgRole(r.Role) {
-		return fmt.Errorf("invalid role: must be owner, admin, or member")
-	}
 	return nil
 }
 
-// UpdateMemberRoleRequest represents member role update request
+// UpdateMemberRoleRequest represents member role update request. The
+// service checks the role against the configured roles.
 type UpdateMemberRoleRequest struct {
 	Role string `json:"role"`
 }
@@ -74,9 +73,6 @@ type UpdateMemberRoleRequest struct {
 func (r *UpdateMemberRoleRequest) Validate() error {
 	if r.Role == "" {
 		return fmt.Errorf("role is required")
-	}
-	if !types.IsValidOrgRole(r.Role) {
-		return fmt.Errorf("invalid role: must be owner, admin, or member")
 	}
 	return nil
 }

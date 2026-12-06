@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"github.com/bete7512/goauth/internal/modules/rbac/access"
 	"github.com/bete7512/goauth/pkg/config"
@@ -23,8 +24,11 @@ type Settings struct {
 	// TeamMembers in Stores must then be set.
 	Teams bool
 	// Roles holds the roles defined in code, by scope and key. Membership
-	// roles (owner, admin, member) live under the org scope.
+	// roles (owner, admin and the member roles) live under the org scope.
 	Roles map[access.ScopeType]map[string]access.Role
+	// MemberRoles are the organization module's membership roles below
+	// admin. Empty means the single role "member".
+	MemberRoles []string
 	// Decide, when set, sees every decision and may change it.
 	Decide access.DecideFunc
 
@@ -47,11 +51,18 @@ func (s Settings) IsImplied(scope access.ScopeType, key string) bool {
 	}
 	switch scope {
 	case access.ScopeOrg:
-		return key == access.RoleOwner || key == access.RoleAdmin || key == access.RoleMember
+		return key == access.RoleOwner || key == access.RoleAdmin || slices.Contains(s.memberRoles(), key)
 	case access.ScopeTeam:
 		return key == access.RoleTeamLead || key == access.RoleTeamMember
 	}
 	return false
+}
+
+func (s Settings) memberRoles() []string {
+	if len(s.MemberRoles) == 0 {
+		return []string{access.RoleMember}
+	}
+	return s.MemberRoles
 }
 
 // Stores are the repositories the services read and write.
@@ -199,7 +210,10 @@ func (s *accessService) Holding(ctx context.Context, userID string, scope access
 		}
 		if membership != nil {
 			holding.MembershipID = membership.ID
-			if _, ok := s.settings.Role(access.ScopeOrg, membership.Role); ok {
+			// Only a configured membership role counts: a role the
+			// organization module no longer lists grants nothing, even when
+			// a role with that key can be assigned.
+			if _, ok := s.settings.Role(access.ScopeOrg, membership.Role); ok && s.settings.IsImplied(access.ScopeOrg, membership.Role) {
 				holding.add(s.heldSystemRole(access.ScopeOrg, membership.Role, true))
 			}
 			refs = append(refs, models.RoleScopeRef{Type: models.RoleScopeOrg, ID: orgID})

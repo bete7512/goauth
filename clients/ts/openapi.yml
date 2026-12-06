@@ -1912,10 +1912,8 @@ components:
                     format: uuid
                     type: string
                 role:
-                    enum:
-                        - owner
-                        - admin
-                        - member
+                    description: admin, or one of the member roles configured in MemberRoles (default member)
+                    example: member
                     type: string
                 status:
                     enum:
@@ -1940,11 +1938,8 @@ components:
                     format: email
                     type: string
                 role:
-                    default: member
-                    description: Role to assign. Cannot invite as owner.
-                    enum:
-                        - admin
-                        - member
+                    description: 'Role to assign: admin, or one of the member roles configured in MemberRoles. Omitted, it is DefaultMemberRole (default member). Cannot invite as owner. An admin can invite only at a role below admin.'
+                    example: member
                     type: string
             required:
                 - email
@@ -2001,10 +1996,8 @@ components:
                     format: uuid
                     type: string
                 role:
-                    enum:
-                        - owner
-                        - admin
-                        - member
+                    description: owner, admin, or one of the member roles configured in MemberRoles (default member)
+                    example: member
                     type: string
                 updated_at:
                     format: date-time
@@ -2044,11 +2037,8 @@ components:
         OrganizationUpdateRoleRequest:
             properties:
                 role:
-                    description: New role for the member
-                    enum:
-                        - owner
-                        - admin
-                        - member
+                    description: 'New role for the member: admin, or one of the member roles configured in MemberRoles. owner is accepted only for the owner, whose role cannot change.'
+                    example: member
                     type: string
             required:
                 - role
@@ -5295,7 +5285,7 @@ paths:
                 - Invitations
     /org/{orgId}/invite:
         post:
-            description: Invite a user to the organization by email. Requires admin or owner role. Checks for duplicate invitations and member limits.
+            description: Invite a user to the organization by email. Requires admin or owner role; an admin invites only at a role below admin. Checks for duplicate invitations and member limits.
             parameters:
                 - $ref: '#/components/parameters/OrganizationOrgId'
             requestBody:
@@ -5341,14 +5331,10 @@ paths:
                 - $ref: '#/components/parameters/OrganizationOffset'
                 - $ref: '#/components/parameters/OrganizationMemberSortField'
                 - $ref: '#/components/parameters/OrganizationSortDir'
-                - description: Filter members by role
+                - description: Filter members by role (owner, admin, or one of the configured member roles)
                   in: query
                   name: role
                   schema:
-                    enum:
-                        - owner
-                        - admin
-                        - member
                     type: string
             responses:
                 "200":
@@ -5390,7 +5376,7 @@ paths:
                 - Members
     /org/{orgId}/members/{userId}:
         delete:
-            description: Remove a member from the organization. Requires admin or owner role. Cannot remove the org owner.
+            description: 'Remove a member from the organization. Requires admin or owner role: the owner removes anyone else, an admin removes members ranked below admin, or themselves. Cannot remove the org owner.'
             parameters:
                 - $ref: '#/components/parameters/OrganizationOrgId'
                 - $ref: '#/components/parameters/OrganizationUserId'
@@ -5446,7 +5432,7 @@ paths:
             tags:
                 - Members
         put:
-            description: Change a member's role. Requires admin or owner role. Cannot demote the org owner.
+            description: Change a member's role. The owner changes anyone's role but their own; an admin changes only members ranked below admin, to a role below admin. Cannot demote the org owner.
             parameters:
                 - $ref: '#/components/parameters/OrganizationOrgId'
                 - $ref: '#/components/parameters/OrganizationUserId'

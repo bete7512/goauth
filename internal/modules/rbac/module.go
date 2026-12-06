@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"sync/atomic"
 
+	"github.com/bete7512/goauth/internal/modules/organization"
 	"github.com/bete7512/goauth/internal/modules/rbac/access"
 	"github.com/bete7512/goauth/internal/modules/rbac/handlers"
 	"github.com/bete7512/goauth/internal/modules/rbac/handlers/dto"
@@ -68,7 +69,7 @@ func New(cfg *Config) *RBACModule {
 	for _, own := range ownPermissions {
 		_ = m.catalog.declare(own.Permission, own.Description)
 	}
-	m.roleTable, m.configErr = cfg.roleTable()
+	m.roleTable, m.configErr = cfg.roleTable(nil)
 	declared, err := cfg.declared()
 	if err != nil && m.configErr == nil {
 		m.configErr = err
@@ -102,6 +103,7 @@ func (m *RBACModule) Init(_ context.Context, deps config.ModuleDependencies) err
 		return config.ErrConfig("rbac: storage is not available; use a storage backend that provides RBAC() or set Config.Storage")
 	}
 	stores := services.Stores{RBAC: store, Users: deps.Storage.Core().Users()}
+	var memberRoles []string
 	if m.config.Organizations {
 		orgStorage := deps.Storage.Organization()
 		if orgStorage == nil {
@@ -109,6 +111,14 @@ func (m *RBACModule) Init(_ context.Context, deps config.ModuleDependencies) err
 		}
 		stores.Orgs = orgStorage.Organizations()
 		stores.Members = orgStorage.Members()
+		// The membership roles are the organization module's: each one is a
+		// built-in organization role here.
+		memberRoles = organization.RolesOf(lookupOrganization(deps)).MemberRoles()
+		table, err := m.config.roleTable(memberRoles)
+		if err != nil {
+			return config.ErrConfig("rbac: " + err.Error())
+		}
+		m.roleTable = table
 	}
 	if m.config.Teams {
 		if deps.Lookup != nil {
@@ -128,6 +138,7 @@ func (m *RBACModule) Init(_ context.Context, deps config.ModuleDependencies) err
 		Organizations:    m.config.Organizations,
 		Teams:            m.config.Teams,
 		Roles:            m.roleTable,
+		MemberRoles:      memberRoles,
 		Decide:           m.config.Decide,
 		MaxRolesPerScope: m.config.MaxRolesPerScope,
 		MaxGrantsPerRole: m.config.MaxGrantsPerRole,
@@ -143,6 +154,19 @@ func (m *RBACModule) Init(_ context.Context, deps config.ModuleDependencies) err
 	m.ready.Store(true)
 	deps.Logger.Info("RBAC module initialized", "organizations", m.config.Organizations, "strict", m.config.Strict)
 	return nil
+}
+
+// lookupOrganization returns the registered organization module, or nil.
+func lookupOrganization(deps config.ModuleDependencies) *organization.OrganizationModule {
+	if deps.Lookup == nil {
+		return nil
+	}
+	module, ok := deps.Lookup(string(types.OrganizationModule))
+	if !ok {
+		return nil
+	}
+	org, _ := module.(*organization.OrganizationModule)
+	return org
 }
 
 // Routes returns the role and assignment endpoints. The organization routes

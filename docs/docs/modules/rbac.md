@@ -112,7 +112,9 @@ A guard remembers what the caller holds for the rest of the request, so a check 
 | `admin` | Organization members with the `admin` role | `*`, `goauth.roles:read`, `goauth.assignments:read` |
 | `member` | Every other organization member | Nothing |
 
-These four are **implied**: they come from the super admin flag and from organization membership, and are never assigned. The last three exist only with `Organizations: true`. An organization `admin` can do anything in your application but cannot hand out roles; that stays with the owner, as changing member roles does in the organization module.
+These four are **implied**: they come from the super admin flag and from organization membership, and are never assigned. The last three exist only with `Organizations: true`. An organization `admin` can do anything in your application but cannot hand out roles; that stays with the owner, as making admins does in the organization module.
+
+When the organization module sets [`MemberRoles`](./organization.md#member-roles), each of those roles replaces `member`: a member holding `developer` holds the implied organization role `developer`, which grants nothing until a role with that key is defined for organizations. A membership role is replaced, never added to: narrowing someone from `developer` to `viewer` is a change of their membership, and the grants of `developer` go with it. `member` is then an ordinary key that can be assigned, and a membership row that still says `member` grants nothing.
 
 A plain `member` holds nothing until you say otherwise. To change what a membership role grants, define a role with its key for organizations:
 
@@ -231,7 +233,7 @@ Rules attached this way are code. They do not appear in `/me/permissions` or in 
 | --- | --- |
 | `Organizations` | Turn on roles inside organizations. Requires the `organization` module. Default off |
 | `Teams` | Turn on roles inside teams. Requires `Organizations` and the `team` module. Default off |
-| `Roles` | Roles defined in code. A role keyed `owner`, `admin` or `member` that applies to organizations replaces that membership role's grants; a role keyed `lead` or `member` with `ScopeTeam` replaces that team role's grants |
+| `Roles` | Roles defined in code. A role keyed `owner`, `admin` or a member role (the organization module's `MemberRoles`, by default `member`) that applies to organizations replaces that membership role's grants; a role keyed `lead` or `member` with `ScopeTeam` replaces that team role's grants |
 | `Permissions`, `Strict` | A fixed catalog. With `Strict`, a permission that is not listed panics when a route is wired and is refused when checked from code |
 | `Decide` | Callback that sees every decision and may keep, allow or deny it |
 | `OnDeny` | Callback that writes the response for a refused request |
@@ -325,4 +327,4 @@ Custom roles are rows in `rbac_roles`; assignments are rows in `rbac_role_assign
 - **`Resource` looks only at the HTTP method.**
 - **Custom role grants are not checked against the catalog**, which may be incomplete; a mistyped grant in a custom role is accepted.
 - **First-party users only.** Tokens issued by the identity provider module to other applications carry no principal, so roles do not limit them.
-- **The organization module's own endpoints are unchanged.** They still decide by `owner`, `admin` and `member`.
+- **The organization module's own endpoints are unchanged.** They still decide by rank: `owner`, `admin`, then the member roles.

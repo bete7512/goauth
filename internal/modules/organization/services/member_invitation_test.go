@@ -38,6 +38,13 @@ type memberTestSetup struct {
 }
 
 func (s *MemberServiceSuite) setup() *memberTestSetup {
+	return s.setupWithRoles(services.Roles{})
+}
+
+// customRoles are an application's own member roles, as Hookbeam's.
+var customRoles = services.NewRoles([]string{"viewer", "developer"}, "developer")
+
+func (s *MemberServiceSuite) setupWithRoles(roles services.Roles) *memberTestSetup {
 	ctrl := gomock.NewController(s.T())
 	s.T().Cleanup(ctrl.Finish)
 
@@ -52,7 +59,7 @@ func (s *MemberServiceSuite) setup() *memberTestSetup {
 		Config: testutil.TestConfig(), Events: events, Logger: mockLogger,
 		SecurityManager: testutil.TestSecurityManager(), AuthInterceptors: interceptor.NewRegistry(),
 	}
-	svc := services.NewMemberService(deps, memberRepo, orgRepo, userRepo, 100)
+	svc := services.NewMemberService(deps, memberRepo, orgRepo, userRepo, 100, roles)
 	return &memberTestSetup{svc: svc, memberRepo: memberRepo, orgRepo: orgRepo, userRepo: userRepo, events: events}
 }
 
@@ -127,6 +134,84 @@ func (s *MemberServiceSuite) TestUpdateRole_CannotChangeOwner() {
 	s.Equal(types.ErrOrgCannotRemoveOwner, authErr.Code)
 }
 
+func (s *MemberServiceSuite) TestUpdateRole_AdminMovesMemberBelowAdmin() {
+	t := s.setupWithRoles(customRoles)
+	org := &models.Organization{ID: "org-1", OwnerID: "owner-1", Name: "Team"}
+	target := &models.OrganizationMember{OrgID: "org-1", UserID: "user-2", Role: "developer"}
+	actor := &models.OrganizationMember{OrgID: "org-1", UserID: "admin-1", Role: "admin"}
+
+	t.orgRepo.EXPECT().FindByID(gomock.Any(), "org-1").Return(org, nil)
+	t.memberRepo.EXPECT().FindByOrgAndUser(gomock.Any(), "org-1", "user-2").Return(target, nil)
+	t.memberRepo.EXPECT().FindByOrgAndUser(gomock.Any(), "org-1", "admin-1").Return(actor, nil)
+	t.memberRepo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(nil)
+	t.events.EXPECT().EmitAsync(gomock.Any(), types.EventOrgMemberRoleChanged, gomock.Any()).Return(nil)
+
+	authErr := t.svc.UpdateRole(context.Background(), "org-1", "user-2", "viewer", "admin-1")
+	s.Nil(authErr)
+	s.Equal("viewer", target.Role)
+}
+
+func (s *MemberServiceSuite) TestUpdateRole_RankRefusals() {
+	cases := []struct {
+		name               string
+		actorRole, current string
+		next               types.OrgRole
+	}{
+		{"admin cannot make an admin", "admin", "viewer", types.OrgRoleAdmin},
+		{"admin cannot demote an admin", "admin", "admin", "viewer"},
+		{"a member role manages nobody", "developer", "viewer", "viewer"},
+		{"a role no longer configured manages nobody", "member", "viewer", "developer"},
+	}
+	for _, c := range cases {
+		s.Run(c.name, func() {
+			t := s.setupWithRoles(customRoles)
+			org := &models.Organization{ID: "org-1", OwnerID: "owner-1"}
+			t.orgRepo.EXPECT().FindByID(gomock.Any(), "org-1").Return(org, nil)
+			t.memberRepo.EXPECT().FindByOrgAndUser(gomock.Any(), "org-1", "user-2").Return(&models.OrganizationMember{UserID: "user-2", Role: c.current}, nil)
+			t.memberRepo.EXPECT().FindByOrgAndUser(gomock.Any(), "org-1", "actor-1").Return(&models.OrganizationMember{UserID: "actor-1", Role: c.actorRole}, nil)
+
+			authErr := t.svc.UpdateRole(context.Background(), "org-1", "user-2", c.next, "actor-1")
+			s.NotNil(authErr)
+			s.Equal(types.ErrOrgInsufficientRole, authErr.Code)
+		})
+	}
+}
+
+func (s *MemberServiceSuite) TestUpdateRole_RoleNotConfigured() {
+	t := s.setupWithRoles(customRoles)
+
+	authErr := t.svc.UpdateRole(context.Background(), "org-1", "user-2", types.OrgRoleMember, "owner-1")
+	s.NotNil(authErr)
+	s.Equal(types.ErrInvalidRequestBody, authErr.Code)
+	s.Contains(authErr.Message, "owner, admin, developer or viewer")
+}
+
+func (s *MemberServiceSuite) TestRemoveMember_AdminRemovesMemberBelowAdmin() {
+	t := s.setupWithRoles(customRoles)
+	org := &models.Organization{ID: "org-1", OwnerID: "owner-1", Name: "Team"}
+
+	t.orgRepo.EXPECT().FindByID(gomock.Any(), "org-1").Return(org, nil)
+	t.memberRepo.EXPECT().FindByOrgAndUser(gomock.Any(), "org-1", "user-2").Return(&models.OrganizationMember{UserID: "user-2", Role: "developer"}, nil)
+	t.memberRepo.EXPECT().FindByOrgAndUser(gomock.Any(), "org-1", "admin-1").Return(&models.OrganizationMember{UserID: "admin-1", Role: "admin"}, nil)
+	t.memberRepo.EXPECT().DeleteByOrgAndUser(gomock.Any(), "org-1", "user-2").Return(nil)
+	t.events.EXPECT().EmitAsync(gomock.Any(), types.EventOrgMemberRemoved, gomock.Any()).Return(nil)
+
+	s.Nil(t.svc.RemoveMember(context.Background(), "org-1", "user-2", "admin-1"))
+}
+
+func (s *MemberServiceSuite) TestRemoveMember_MemberRoleCannotRemoveLowerRole() {
+	t := s.setupWithRoles(customRoles)
+	org := &models.Organization{ID: "org-1", OwnerID: "owner-1"}
+
+	t.orgRepo.EXPECT().FindByID(gomock.Any(), "org-1").Return(org, nil)
+	t.memberRepo.EXPECT().FindByOrgAndUser(gomock.Any(), "org-1", "user-2").Return(&models.OrganizationMember{UserID: "user-2", Role: "viewer"}, nil)
+	t.memberRepo.EXPECT().FindByOrgAndUser(gomock.Any(), "org-1", "dev-1").Return(&models.OrganizationMember{UserID: "dev-1", Role: "developer"}, nil)
+
+	authErr := t.svc.RemoveMember(context.Background(), "org-1", "user-2", "dev-1")
+	s.NotNil(authErr)
+	s.Equal(types.ErrOrgInsufficientRole, authErr.Code)
+}
+
 func (s *MemberServiceSuite) TestRemoveMember_Success() {
 	t := s.setup()
 	org := &models.Organization{ID: "org-1", OwnerID: "owner-1", Name: "Team"}
@@ -172,6 +257,10 @@ type inviteTestSetup struct {
 }
 
 func (s *InvitationServiceSuite) setup() *inviteTestSetup {
+	return s.setupWithRoles(services.Roles{})
+}
+
+func (s *InvitationServiceSuite) setupWithRoles(roles services.Roles) *inviteTestSetup {
 	ctrl := gomock.NewController(s.T())
 	s.T().Cleanup(ctrl.Finish)
 
@@ -187,7 +276,7 @@ func (s *InvitationServiceSuite) setup() *inviteTestSetup {
 		Config: testutil.TestConfig(), Events: events, Logger: mockLogger,
 		SecurityManager: testutil.TestSecurityManager(), AuthInterceptors: interceptor.NewRegistry(),
 	}
-	svc := services.NewInvitationService(deps, invitationRepo, memberRepo, orgRepo, userRepo, 7*24*time.Hour, "https://example.com/invite", 100)
+	svc := services.NewInvitationService(deps, invitationRepo, memberRepo, orgRepo, userRepo, 7*24*time.Hour, "https://example.com/invite", 100, roles)
 	return &inviteTestSetup{svc: svc, invitationRepo: invitationRepo, memberRepo: memberRepo, orgRepo: orgRepo, userRepo: userRepo, events: events}
 }
 
@@ -208,6 +297,63 @@ func (s *InvitationServiceSuite) TestInvite_Success() {
 	s.NotNil(inv)
 	s.Equal("new@example.com", inv.Email)
 	s.Equal(string(types.OrgRoleMember), inv.Role) // default role
+}
+
+func (s *InvitationServiceSuite) TestInvite_ConfiguredDefaultRole() {
+	t := s.setupWithRoles(customRoles)
+	org := &models.Organization{ID: "org-1", Name: "Team", OwnerID: "inviter-1"}
+
+	t.userRepo.EXPECT().FindByEmail(gomock.Any(), "new@example.com").Return(nil, models.ErrNotFound)
+	t.invitationRepo.EXPECT().FindByOrgAndEmail(gomock.Any(), "org-1", "new@example.com").Return(nil, models.ErrNotFound)
+	t.memberRepo.EXPECT().CountByOrg(gomock.Any(), "org-1").Return(int64(5), nil)
+	t.orgRepo.EXPECT().FindByID(gomock.Any(), "org-1").Return(org, nil)
+	t.userRepo.EXPECT().FindByID(gomock.Any(), "inviter-1").Return(testutil.TestUser(), nil)
+	t.invitationRepo.EXPECT().Create(gomock.Any(), gomock.AssignableToTypeOf(&models.OrgInvitation{})).Return(nil)
+	t.events.EXPECT().EmitAsync(gomock.Any(), types.EventOrgInvitationSent, gomock.Any()).Return(nil)
+
+	inv, authErr := t.svc.Invite(types.WithPrincipal(context.Background(), types.Principal{UserID: "inviter-1"}), "org-1", &dto.InviteRequest{Email: "new@example.com"}, "inviter-1")
+	s.Nil(authErr)
+	s.Equal("developer", inv.Role)
+}
+
+func (s *InvitationServiceSuite) TestInvite_RoleNotConfigured() {
+	t := s.setupWithRoles(customRoles)
+
+	for _, role := range []string{"member", "owner"} {
+		_, authErr := t.svc.Invite(context.Background(), "org-1", &dto.InviteRequest{Email: "new@example.com", Role: role}, "inviter-1")
+		s.NotNil(authErr, role)
+		s.Equal(types.ErrInvalidRequestBody, authErr.Code, role)
+		s.Contains(authErr.Message, "admin, developer or viewer", role)
+	}
+}
+
+func (s *InvitationServiceSuite) TestInvite_AdminCannotInviteAdmin() {
+	t := s.setupWithRoles(customRoles)
+	org := &models.Organization{ID: "org-1", Name: "Team", OwnerID: "owner-1"}
+
+	t.userRepo.EXPECT().FindByEmail(gomock.Any(), "new@example.com").Return(nil, models.ErrNotFound)
+	t.invitationRepo.EXPECT().FindByOrgAndEmail(gomock.Any(), "org-1", "new@example.com").Return(nil, models.ErrNotFound)
+	t.memberRepo.EXPECT().CountByOrg(gomock.Any(), "org-1").Return(int64(5), nil)
+	t.orgRepo.EXPECT().FindByID(gomock.Any(), "org-1").Return(org, nil)
+	t.memberRepo.EXPECT().FindByOrgAndUser(gomock.Any(), "org-1", "admin-1").Return(&models.OrganizationMember{UserID: "admin-1", Role: "admin"}, nil)
+
+	_, authErr := t.svc.Invite(types.WithPrincipal(context.Background(), types.Principal{UserID: "admin-1"}), "org-1", &dto.InviteRequest{Email: "new@example.com", Role: "admin"}, "admin-1")
+	s.NotNil(authErr)
+	s.Equal(types.ErrOrgInsufficientRole, authErr.Code)
+}
+
+func (s *InvitationServiceSuite) TestAcceptInvitation_RoleNoLongerConfigured() {
+	t := s.setupWithRoles(customRoles)
+	inv := &models.OrgInvitation{
+		ID: "inv-1", OrgID: "org-1", Email: "user@example.com", Role: "member",
+		Token: "valid-token", Status: models.InvitationStatusPending,
+		ExpiresAt: time.Now().Add(24 * time.Hour),
+	}
+	t.invitationRepo.EXPECT().FindByToken(gomock.Any(), security.TokenDigest("valid-token")).Return(inv, nil)
+
+	_, authErr := t.svc.AcceptInvitation(context.Background(), "valid-token", "", "")
+	s.NotNil(authErr)
+	s.Equal(types.ErrOrgInsufficientRole, authErr.Code)
 }
 
 func (s *InvitationServiceSuite) TestInvite_AlreadyMember() {

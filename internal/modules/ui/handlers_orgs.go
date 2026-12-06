@@ -218,6 +218,9 @@ type orgMembersPage struct {
 	List     []orgservices.AdminMember
 	Pager    pager
 	OrgRoles bool
+	// Roles are the roles a member can be given, lowest first.
+	Roles       []string
+	DefaultRole string
 }
 
 func (m *UIModule) orgMembers(w http.ResponseWriter, r *http.Request) {
@@ -237,7 +240,9 @@ func (m *UIModule) showOrgMembers(w http.ResponseWriter, r *http.Request, status
 		m.serviceError(w, r, authErr)
 		return
 	}
+	roles := m.orgRoles()
 	page := &orgMembersPage{orgFrame: m.orgFrame(r, orgs, org, "members"), List: members, OrgRoles: m.features().OrgRoles,
+		Roles: roles.Grantable(), DefaultRole: roles.Default(),
 		Pager: pager{Offset: opts.Offset, Limit: opts.Limit, Total: total, Path: m.orgURL(org.ID, "members"), Target: "members-table"}}
 	data := m.newView(r, org.Name, "orgs", page)
 	data.Error = message
@@ -353,10 +358,13 @@ type orgInvitationsPage struct {
 	Invitations []*models.OrgInvitation
 	Pager       pager
 	Email, Role string // the send form, kept after an error
+	// Roles are the roles an invitation can give, lowest first.
+	Roles       []string
+	DefaultRole string
 }
 
 func (m *UIModule) orgInvitations(w http.ResponseWriter, r *http.Request) {
-	m.showOrgInvitations(w, r, http.StatusOK, "", "member", "")
+	m.showOrgInvitations(w, r, http.StatusOK, "", "", "")
 }
 
 func (m *UIModule) showOrgInvitations(w http.ResponseWriter, r *http.Request, status int, email, role, message string) {
@@ -372,7 +380,12 @@ func (m *UIModule) showOrgInvitations(w http.ResponseWriter, r *http.Request, st
 		m.serviceError(w, r, authErr)
 		return
 	}
+	roles := m.orgRoles()
+	if role == "" {
+		role = roles.Default()
+	}
 	page := &orgInvitationsPage{orgFrame: m.orgFrame(r, orgs, org, "invitations"), Invitations: invitations, Email: email, Role: role,
+		Roles: roles.Grantable(), DefaultRole: roles.Default(),
 		Pager: pager{Offset: opts.Offset, Limit: opts.Limit, Total: total, Path: m.orgURL(org.ID, "invitations"), Target: "invitations-table"}}
 	data := m.newView(r, org.Name, "orgs", page)
 	data.Error = message
@@ -394,7 +407,7 @@ func (m *UIModule) sendOrgInvitation(w http.ResponseWriter, r *http.Request) {
 }
 
 // importOrgInvitations invites every address of a list: email[,role],
-// where the role is admin or member.
+// where the role is admin or one of the member roles.
 func (m *UIModule) importOrgInvitations(w http.ResponseWriter, r *http.Request) {
 	orgs, org, ok := m.loadOrg(w, r)
 	if !ok {
@@ -402,16 +415,16 @@ func (m *UIModule) importOrgInvitations(w http.ResponseWriter, r *http.Request) 
 	}
 	source, err := importSource(w, r)
 	if err != nil {
-		m.showOrgInvitations(w, r, http.StatusUnprocessableEntity, "", "member", err.Error())
+		m.showOrgInvitations(w, r, http.StatusUnprocessableEntity, "", "", err.Error())
 		return
 	}
 	defaultRole := r.FormValue("role")
 	if defaultRole == "" {
-		defaultRole = "member"
+		defaultRole = m.orgRoles().Default()
 	}
 	rows, err := parseImport(source, defaultRole)
 	if err != nil {
-		m.showOrgInvitations(w, r, http.StatusUnprocessableEntity, "", "member", err.Error())
+		m.showOrgInvitations(w, r, http.StatusUnprocessableEntity, "", "", err.Error())
 		return
 	}
 	page := &importPage{Rows: rows, Back: m.orgURL(org.ID, "invitations"), BackLabel: org.Name + " invitations", Column: "Role"}

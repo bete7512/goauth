@@ -380,8 +380,9 @@ func (m *UIModule) funcs() template.FuncMap {
 			}
 			return ago(time.Since(value))
 		},
-		"initials": initials,
-		"inc":      func(n int) int { return n + 1 },
+		"initials":  initials,
+		"inc":       func(n int) int { return n + 1 },
+		"roleLabel": roleLabel,
 		// indent prefixes a team's name in a select by its depth.
 		"indent":   func(depth int) string { return strings.Repeat("\u00a0\u00a0\u00a0", depth) },
 		"banned":   func(u *models.User) bool { return u.Banned(timeNow()) },
@@ -522,4 +523,13 @@ func humanDuration(d time.Duration) string {
 		}
 	}
 	return strings.Join(parts, " ")
+}
+
+// roleLabel shows a membership role key as a label: "developer" becomes
+// "Developer". Keys are lowercase ASCII.
+func roleLabel(key string) string {
+	if key == "" {
+		return key
+	}
+	return strings.ToUpper(key[:1]) + key[1:]
 }

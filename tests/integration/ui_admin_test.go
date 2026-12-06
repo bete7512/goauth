@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/bete7512/goauth/pkg/models"
+	"github.com/bete7512/goauth/pkg/modules/organization"
 	"github.com/bete7512/goauth/pkg/modules/rbac"
 	"github.com/bete7512/goauth/pkg/modules/ui"
 	"github.com/bete7512/goauth/pkg/types"
@@ -398,4 +399,53 @@ func TestUI_OverviewCharts(t *testing.T) {
 	page = b.Get("/auth/ui").Body.String()
 	assert.Contains(t, page, ">Sign-ups</h2>")
 	assert.NotContains(t, page, ">Sign-ins</h2>", "activity charts need the audit module")
+}
+
+// The console offers the application's own membership roles wherever a role
+// is chosen, and the organization module's rules decide what is accepted.
+func TestUI_OrganizationMemberRoles(t *testing.T) {
+	env := h.SetupUI(t, h.UIOptions{Organization: &organization.Config{MemberRoles: []string{"viewer", "developer"}, DefaultMemberRole: "developer"}})
+	b, _ := signedInAdmin(t, env)
+	h.SignupUser(t, env.Handler, "owner@example.com")
+	memberID, _ := h.SignupUser(t, env.Handler, "dev@example.com")
+	ctx := context.Background()
+
+	w := b.Post("/auth/ui/orgs", url.Values{"name": {"Roles Corp"}, "owner_email": {"owner@example.com"}})
+	require.Equal(t, http.StatusSeeOther, w.Code, w.Body.String())
+	orgPath := strings.TrimSuffix(location(t, w), "?notice=org-created")
+	orgID := strings.TrimPrefix(orgPath, "/auth/ui/orgs/")
+
+	w = b.Get(orgPath + "/members")
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	page := w.Body.String()
+	assert.Contains(t, page, `<option value="developer" selected>Developer</option>`, "the default role is preselected")
+	assert.Contains(t, page, `<option value="viewer" >Viewer</option>`)
+	assert.Contains(t, page, `<option value="admin" >Admin</option>`)
+	assert.NotContains(t, page, `value="member"`, "member is not one of the configured roles")
+
+	w = b.Post(orgPath+"/members", url.Values{"email": {"dev@example.com"}, "role": {"member"}})
+	assert.Equal(t, http.StatusUnprocessableEntity, w.Code)
+	assert.Contains(t, w.Body.String(), "admin, developer or viewer")
+	w = b.Post(orgPath+"/members", url.Values{"email": {"dev@example.com"}, "role": {"developer"}})
+	require.Equal(t, http.StatusSeeOther, w.Code, w.Body.String())
+	w = b.Post(orgPath+"/members/"+memberID+"/role", url.Values{"role": {"viewer"}})
+	require.Equal(t, http.StatusSeeOther, w.Code, w.Body.String())
+	member, err := env.Store.Organization().Members().FindByOrgAndUser(ctx, orgID, memberID)
+	require.NoError(t, err)
+	assert.Equal(t, "viewer", member.Role)
+
+	// A role the configuration no longer lists is shown as such, not as the
+	// first option.
+	member.Role = "member"
+	require.NoError(t, env.Store.Organization().Members().Update(ctx, member))
+	assert.Contains(t, b.Get(orgPath+"/members").Body.String(), "member (not configured)")
+
+	w = b.Get(orgPath + "/invitations")
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.Contains(t, w.Body.String(), `<option value="developer" selected>Developer</option>`)
+	w = b.Post(orgPath+"/invitations", url.Values{"email": {"new@example.com"}})
+	require.Equal(t, http.StatusSeeOther, w.Code, w.Body.String())
+	invitation, err := env.Store.Organization().Invitations().FindByOrgAndEmail(ctx, orgID, "new@example.com")
+	require.NoError(t, err)
+	assert.Equal(t, "developer", invitation.Role, "an invitation without a role gets the default")
 }

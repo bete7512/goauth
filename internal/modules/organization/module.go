@@ -35,6 +35,7 @@ type OrganizationModule struct {
 	invitationHandler *handlers.InvitationHandler
 	orgAuthMiddleware *middlewares.OrgAuthMiddleware
 	admin             services.AdminService
+	roles             services.Roles
 }
 
 func New(cfg *Config) *OrganizationModule {
@@ -46,7 +47,7 @@ func New(cfg *Config) *OrganizationModule {
 		cfg = &Config{}
 	}
 	cfg.applyDefaults()
-	return &OrganizationModule{config: cfg}
+	return &OrganizationModule{config: cfg, roles: services.NewRoles(cfg.MemberRoles, cfg.DefaultMemberRole)}
 }
 
 func (m *OrganizationModule) Name() string {
@@ -54,6 +55,9 @@ func (m *OrganizationModule) Name() string {
 }
 
 func (m *OrganizationModule) Init(ctx context.Context, deps config.ModuleDependencies) error {
+	if err := m.config.validate(); err != nil {
+		return config.ErrConfig("organization: " + err.Error())
+	}
 	m.deps = deps
 
 	orgStorage := deps.Storage.Organization()
@@ -68,13 +72,13 @@ func (m *OrganizationModule) Init(ctx context.Context, deps config.ModuleDepende
 
 	// Create services
 	orgService := services.NewOrgService(deps, orgRepo, memberRepo, userRepo)
-	memberService := services.NewMemberService(deps, memberRepo, orgRepo, userRepo, m.config.MaxMembersPerOrg)
+	memberService := services.NewMemberService(deps, memberRepo, orgRepo, userRepo, m.config.MaxMembersPerOrg, m.roles)
 	invitationService := services.NewInvitationService(
 		deps, invitationRepo, memberRepo, orgRepo, userRepo,
-		m.config.InvitationExpiry, m.config.InvitationCallbackURL, m.config.MaxMembersPerOrg,
+		m.config.InvitationExpiry, m.config.InvitationCallbackURL, m.config.MaxMembersPerOrg, m.roles,
 	)
 
-	m.admin = services.NewAdminService(deps, orgStorage, userRepo, invitationService)
+	m.admin = services.NewAdminService(deps, orgStorage, userRepo, invitationService, m.roles)
 
 	// Create handlers
 	m.orgHandler = handlers.NewOrgHandler(deps, orgService)
@@ -94,7 +98,9 @@ func (m *OrganizationModule) Init(ctx context.Context, deps config.ModuleDepende
 		if err != nil {
 			return nil, fmt.Errorf("selected organization membership unavailable: %w", err)
 		}
-		if !types.HasMinimumRole(member.Role, types.OrgRoleMember) {
+		// A role that is no longer configured describes nobody's rights:
+		// such a member cannot select the organization until moved.
+		if !m.roles.Valid(member.Role) {
 			return nil, fmt.Errorf("unknown organization role")
 		}
 		org, err := orgRepo.FindByID(ctx, orgID)
@@ -209,6 +215,17 @@ func (m *OrganizationModule) buildOrgName(user *models.User) string {
 		result = user.Email + "'s workspace"
 	}
 	return result
+}
+
+// RolesOf returns the module's membership roles, ranked, or the default
+// ranking (owner, admin, member) when m is nil. It is a function rather than
+// a method so that it is reachable only from inside GoAuth, for the rbac
+// module and the ui module's pages. It can be called before Init.
+func RolesOf(m *OrganizationModule) services.Roles {
+	if m == nil {
+		return services.Roles{}
+	}
+	return m.roles
 }
 
 // AdminServiceOf returns the platform administrators' organization service,

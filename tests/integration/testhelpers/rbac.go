@@ -32,6 +32,13 @@ type RBACEnv struct {
 // modules. The organization module is registered when cfg.Organizations is set.
 func SetupRBAC(t *testing.T, cfg *rbac.Config) *RBACEnv {
 	t.Helper()
+	return SetupRBACWithOrganization(t, cfg, nil)
+}
+
+// SetupRBACWithOrganization is SetupRBAC with the organization module's
+// configuration; orgCfg is used when cfg.Organizations is set.
+func SetupRBACWithOrganization(t *testing.T, cfg *rbac.Config, orgCfg *organization.Config) *RBACEnv {
+	t.Helper()
 	store := newStore(t)
 	authInstance, err := auth.New(&config.Config{
 		Storage:   store,
@@ -47,7 +54,7 @@ func SetupRBAC(t *testing.T, cfg *rbac.Config) *RBACEnv {
 	require.NoError(t, authInstance.Use(authz))
 	require.NoError(t, authInstance.Use(admin.New(nil)))
 	if cfg != nil && cfg.Organizations {
-		require.NoError(t, authInstance.Use(organization.New(nil)))
+		require.NoError(t, authInstance.Use(organization.New(orgCfg)))
 	}
 	if cfg != nil && cfg.Teams {
 		require.NoError(t, authInstance.Use(team.New(nil)))
