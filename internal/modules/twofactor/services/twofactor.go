@@ -8,9 +8,10 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
-	"github.com/bete7512/goauth/internal/authentication"
 	"strings"
 	"time"
+
+	"github.com/bete7512/goauth/internal/authentication"
 
 	"github.com/bete7512/goauth/pkg/config"
 	"github.com/bete7512/goauth/pkg/models"
@@ -134,18 +135,13 @@ func (s *twoFactorService) GetTwoFactorConfig(ctx context.Context, userID string
 		return nil, types.NewInternalError("Failed to retrieve 2FA configuration").Wrap(err)
 	}
 
-	// Legacy plaintext records remain readable and are encrypted on the next
-	// write. Versioned records must decrypt successfully; never fall back on error.
-	if strings.HasPrefix(tfConfig.Secret, "v1.") {
-		secret, err := s.deps.SecurityManager.Decrypt(tfConfig.Secret)
-		if err != nil {
-			return nil, types.NewInternalError("two-factor key unavailable").Wrap(err)
-		}
-		copy := *tfConfig
-		tfConfig = &copy
-		tfConfig.Secret = secret
+	secret, err := s.deps.SecurityManager.Decrypt(tfConfig.Secret)
+	if err != nil {
+		return nil, types.NewInternalError("two-factor key unavailable").Wrap(err)
 	}
-	return tfConfig, nil
+	copy := *tfConfig
+	copy.Secret = secret
+	return &copy, nil
 }
 
 // maxTwoFactorAttempts is the number of failed 2FA attempts before lockout.

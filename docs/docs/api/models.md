@@ -87,7 +87,7 @@ type User struct {
 | `FailedLoginAttempts` | Counter for account lockout after repeated failures. |
 | `LockedUntil` | Timestamp until which the account is locked. Nil means not locked. |
 
-**Bans.** `BannedAt`, `BannedUntil` and `BanReason` record an administrator's ban (core migration `005_add_ban_columns`). `User.Banned(now)` reports whether a ban is in force: `BannedAt` is set and `BannedUntil` is nil or after `now`, so a ban with an end lifts itself. Wherever eligibility is checked (sign-in, refresh, every authenticated request, the identity provider), a banned user gets `USER_BLOCKED`. The reason is for administrators and is not shown to the user.
+**Bans.** `BannedAt`, `BannedUntil` and `BanReason` record an administrator's ban (columns of the core module's `users` table). `User.Banned(now)` reports whether a ban is in force: `BannedAt` is set and `BannedUntil` is nil or after `now`, so a ban with an end lifts itself. Wherever eligibility is checked (sign-in, refresh, every authenticated request, the identity provider), a banned user gets `USER_BLOCKED`. The reason is for administrators and is not shown to the user.
 
 #### UserRepository
 

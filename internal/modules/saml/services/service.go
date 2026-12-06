@@ -88,7 +88,3 @@ func NewSAMLService(
 		logger:          deps.Logger,
 	}
 }
-
-func (s *samlService) useSessionAuth() bool {
-	return s.config.UseSessionAuth && s.sessionRepo != nil
-}

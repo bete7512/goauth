@@ -22,7 +22,7 @@ func TestTokenDigestIsStableAndPrefixed(t *testing.T) {
 func TestFindByTokenDigest(t *testing.T) {
 	stored := map[string]string{
 		TokenDigest("fresh"): "digest-row",
-		"legacyrawvalue":     "legacy-row",
+		"rawvalue":           "raw-row",
 	}
 	var lookups []string
 	find := func(_ context.Context, value string) (string, error) {
@@ -37,22 +37,19 @@ func TestFindByTokenDigest(t *testing.T) {
 	row, err := FindByTokenDigest(ctx, "fresh", find)
 	require.NoError(t, err)
 	require.Equal(t, "digest-row", row)
-	require.Equal(t, []string{TokenDigest("fresh")}, lookups, "a digest hit needs one lookup")
+	require.Equal(t, []string{TokenDigest("fresh")}, lookups, "a token is looked up once, by its digest")
 
 	lookups = nil
-	row, err = FindByTokenDigest(ctx, "legacyrawvalue", find)
-	require.NoError(t, err)
-	require.Equal(t, "legacy-row", row, "rows written before digests stay redeemable")
-	require.Len(t, lookups, 2)
+	_, err = FindByTokenDigest(ctx, "rawvalue", find)
+	require.ErrorIs(t, err, models.ErrNotFound, "a row holding a raw value is never matched")
+	require.Equal(t, []string{TokenDigest("rawvalue")}, lookups)
 
-	lookups = nil
 	_, err = FindByTokenDigest(ctx, TokenDigest("fresh"), find)
 	require.ErrorIs(t, err, models.ErrNotFound, "a digest copied from the database is not a token")
-	require.Len(t, lookups, 1, "submissions shaped like a digest skip the legacy lookup")
 
 	boom := errors.New("db down")
 	_, err = FindByTokenDigest(ctx, "x", func(context.Context, string) (string, error) { return "", boom })
-	require.ErrorIs(t, err, boom, "storage errors are returned, not retried as legacy lookups")
+	require.ErrorIs(t, err, boom)
 }
 
 func TestCodeDigestAndMatches(t *testing.T) {
@@ -69,7 +66,6 @@ func TestCodeDigestAndMatches(t *testing.T) {
 	other := CodeKey(types.SecurityConfig{JwtSecretKey: "another-secret-of-at-least-32-chars"})
 	require.False(t, CodeMatches(other, "token-1", stored, "123456"), "digest depends on the server secret")
 
-	require.True(t, CodeMatches(key, "token-1", "654321", "654321"), "legacy plain codes still compare")
-	require.False(t, CodeMatches(key, "token-1", "654321", "000000"))
+	require.False(t, CodeMatches(key, "token-1", "654321", "654321"), "a plain stored code never matches")
 	require.False(t, CodeMatches(key, "token-1", "", ""), "empty values never match")
 }

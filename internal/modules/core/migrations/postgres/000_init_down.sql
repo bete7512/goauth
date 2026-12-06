@@ -1,2 +1,3 @@
+DROP TABLE IF EXISTS goauth_outbox;
 DROP TABLE IF EXISTS tokens;
 DROP TABLE IF EXISTS users;

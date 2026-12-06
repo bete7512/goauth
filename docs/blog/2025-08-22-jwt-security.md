@@ -26,7 +26,7 @@ Validation checks the configured issuer and audience, expiration, credential pur
 
 Access tokens default to 15 minutes. Refresh credentials default to seven days. The Session strategy uses an opaque refresh secret stored as a hash. Stateless uses a signed refresh token with a stored nonce. Both rotate refresh state conditionally so a previously used credential cannot rotate it again.
 
-Session refresh preserves the session's identity and absolute lifetime. Stateless rotation preserves the stored refresh grant's expiry rather than extending it indefinitely. The legacy `RefreshTokenRotation` flag does not disable rotation in the current Stateless service.
+Session refresh preserves the session's identity and absolute lifetime. Stateless rotation preserves the stored refresh grant's expiry rather than extending it indefinitely.
 
 Token versions revoke credentials when security state changes. Stateless logout is user-wide, rather than a single-device logout. For device-level management, use [Session](/docs/modules/session).
 

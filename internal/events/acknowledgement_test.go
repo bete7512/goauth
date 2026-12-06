@@ -57,12 +57,10 @@ func TestAcknowledgementPreservesFailureAndMetadata(t *testing.T) {
 		require.True(t, ok)
 		require.Equal(t, "user", data.User.ID)
 		require.Empty(t, data.User.PasswordHash)
-		require.Empty(t, data.ProviderAccessToken)
-		require.Empty(t, data.ProviderRefreshToken)
 		return failure
 	}))
 	require.NoError(t, bus.Start(context.Background()))
-	err := adapter.EmitAsync(context.Background(), types.EventAfterOAuthLogin, &types.OAuthLoginEventData{User: &models.User{ID: "user", PasswordHash: "secret hash"}, ProviderAccessToken: "secret access", ProviderRefreshToken: "secret refresh"})
+	err := adapter.EmitAsync(context.Background(), types.EventAfterOAuthLogin, &types.OAuthLoginEventData{User: &models.User{ID: "user", PasswordHash: "secret hash"}})
 	require.ErrorIs(t, err, failure, "a durable backend must see processing failure before acknowledgement")
 	require.NotEmpty(t, seenID)
 	ctx, cancel := context.WithCancel(context.Background())

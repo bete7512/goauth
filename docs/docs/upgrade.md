@@ -55,7 +55,7 @@ Keep `Core: &config.CoreConfig{}` in the top-level config even when you set no o
 **Refresh behaves differently in each strategy.**
 
 - Session refresh keeps the same session ID and the same absolute expiry, and replaces the secret atomically.
-- Stateless refresh always rotates the stored nonce, whatever `RefreshTokenRotation` says. The stored expiry is an absolute deadline for renewing.
+- Stateless refresh always rotates the stored nonce. The stored expiry is an absolute deadline for renewing.
 - Stateless logout revokes all of the user's grants, not only the token that was presented.
 
 **Inputs follow `AuthMode`.** When two enabled inputs carry different credentials, the request is rejected. In cookie-only mode, OAuth and magic-link redirects leave tokens out of the URL fragment, but JSON responses can still contain credentials. `AuthModeCustom` is not accepted.

@@ -10,26 +10,23 @@ sidebar_position: 4
 
 # Stateless Module
 
-Stateless is JWT authentication for your Go application: JWT access credentials and JWT refresh credentials, rotated on every refresh, with persistent nonce records. It is the default strategy if neither Session nor Stateless is explicitly registered. It does not create session records, but the built-in access boundary still checks current user state in storage.
+Stateless is JWT authentication for your Go application: JWT access credentials and JWT refresh credentials, always rotated on every refresh, with persistent nonce records. It is the default strategy if neither Session nor Stateless is explicitly registered. It does not create session records, but the built-in access boundary still checks current user state in storage.
 
 ## Registration
 
 ```go
-if err := a.Use(stateless.New(&config.StatelessModuleConfig{
-    RefreshTokenRotation: true,
-})); err != nil {
+if err := a.Use(stateless.New(nil)); err != nil {
     return err
 }
 ```
 
-Import `pkg/modules/stateless` and `pkg/config`. `stateless.New(nil)` is valid. Registering it alongside Session returns an error.
+Import `pkg/modules/stateless`. Pass a `*config.StatelessModuleConfig` (from `pkg/config`) only to supply custom storage. Registering it alongside Session returns an error.
 
 ## Configuration
 
 | Field | Effective behavior |
 | --- | --- |
 | `CustomStorage` | Optional `types.CoreStorage`, resolved as the shared core store |
-| `RefreshTokenRotation` | Retained field; the current refresh implementation always rotates credentials, even when false |
 
 Access TTL defaults to 15 minutes and refresh TTL to 7 days under `Security.Session`. Algorithms HS256, RS256, ES256 and ML-DSA are supported; see [Signing and rotation](../security.md). With ML-DSA-44 both tokens are about 3,600 characters; the larger ML-DSA parameter sets do not fit in cookies.
 
@@ -70,7 +67,6 @@ The `tokens` table stores active refresh nonces, not the complete refresh JWT. `
 ```go
 if err := a.Use(stateless.New(&config.StatelessModuleConfig{
     CustomStorage: myCoreStore,
-    RefreshTokenRotation: true,
 })); err != nil {
     return err
 }

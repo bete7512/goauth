@@ -55,8 +55,13 @@ func newSecret(t *testing.T) string {
 	return key.Secret()
 }
 
-func enabledConfig(secret string) *models.TwoFactor {
-	return &models.TwoFactor{ID: "tf-1", UserID: "u1", Secret: secret, Enabled: true, Verified: true, Method: "totp"}
+// enabledConfig returns a stored record: the secret is encrypted, as
+// SaveTwoFactorConfig writes it.
+func enabledConfig(t *testing.T, secret string) *models.TwoFactor {
+	t.Helper()
+	sealed, err := testutil.TestSecurityManager().Encrypt(secret)
+	require.NoError(t, err)
+	return &models.TwoFactor{ID: "tf-1", UserID: "u1", Secret: sealed, Enabled: true, Verified: true, Method: "totp"}
 }
 
 // returnCopy hands the service a fresh copy each time, like a database read.
@@ -71,7 +76,7 @@ func TestVerifyCodeConsumesStepAtomically(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := mocks.NewMockReplayGuardedTwoFactorRepository(ctrl)
 	secret := newSecret(t)
-	cfg := enabledConfig(secret)
+	cfg := enabledConfig(t, secret)
 	repo.EXPECT().GetByUserID(gomock.Any(), "u1").DoAndReturn(returnCopy(cfg)).AnyTimes()
 	now := time.Now()
 	code, err := totp.GenerateCode(secret, now)
@@ -97,7 +102,7 @@ func TestVerifyCodeFallbackRejectsSequentialReplay(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := mocks.NewMockTwoFactorRepository(ctrl) // no atomic capability
 	secret := newSecret(t)
-	cfg := enabledConfig(secret)
+	cfg := enabledConfig(t, secret)
 	repo.EXPECT().GetByUserID(gomock.Any(), "u1").DoAndReturn(returnCopy(cfg)).AnyTimes()
 	now := time.Now()
 	code, err := totp.GenerateCode(secret, now)
@@ -124,7 +129,7 @@ func TestVerifyCodeWrongCodeCountsAttempt(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := mocks.NewMockReplayGuardedTwoFactorRepository(ctrl)
 	secret := newSecret(t)
-	repo.EXPECT().GetByUserID(gomock.Any(), "u1").DoAndReturn(returnCopy(enabledConfig(secret))).AnyTimes()
+	repo.EXPECT().GetByUserID(gomock.Any(), "u1").DoAndReturn(returnCopy(enabledConfig(t, secret))).AnyTimes()
 	svc := newService(t, ctrl, repo)
 
 	code, err := totp.GenerateCode(secret, time.Now())
@@ -140,7 +145,7 @@ func TestVerifyCodeWrongCodeCountsAttempt(t *testing.T) {
 func TestEnableTwoFactorConsumesTheSetupStep(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := mocks.NewMockTwoFactorRepository(ctrl)
-	cfg := enabledConfig(newSecret(t))
+	cfg := enabledConfig(t, newSecret(t))
 	cfg.Enabled, cfg.Verified = false, false
 	repo.EXPECT().GetByUserID(gomock.Any(), "u1").DoAndReturn(returnCopy(cfg)).AnyTimes()
 	svc := newService(t, ctrl, repo)
@@ -208,7 +213,7 @@ func (f *fakeTwoFactorStore) Update(_ context.Context, tf *models.TwoFactor) err
 func TestVerifyCodeLocksAfterRepeatedFailures(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	secret := newSecret(t)
-	store := &fakeTwoFactorStore{cfg: *enabledConfig(secret)}
+	store := &fakeTwoFactorStore{cfg: *enabledConfig(t, secret)}
 	svc := newService(t, ctrl, store)
 
 	code, err := totp.GenerateCode(secret, time.Now())

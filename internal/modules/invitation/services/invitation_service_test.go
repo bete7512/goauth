@@ -219,7 +219,6 @@ func (s *InvitationServiceSuite) TestDecline_Success() {
 func (s *InvitationServiceSuite) TestDecline_NotFound() {
 	t := s.setup()
 	t.invitationRepo.EXPECT().FindByToken(gomock.Any(), security.TokenDigest("bad-tok")).Return(nil, models.ErrNotFound)
-	t.invitationRepo.EXPECT().FindByToken(gomock.Any(), "bad-tok").Return(nil, models.ErrNotFound)
 
 	authErr := t.svc.Decline(context.Background(), "bad-tok")
 	s.NotNil(authErr)

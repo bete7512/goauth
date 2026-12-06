@@ -194,7 +194,7 @@ The codes use a keyed digest because a plain hash of six digits is reversed by t
 - The raw value exists only in the delivered link or message. A lost invitation is re-sent, not re-read.
 - Invitation links need `CallbackURL`, or `InvitationCallbackURL` for organizations.
 - Rotating `JwtSecretKey` invalidates codes in flight, which live an hour at most.
-- Tokens and codes issued before digests were introduced stay usable until they expire. A submitted value shaped like a stored digest is never looked up as a plain token.
+- Lookups go by digest only: a row holding a plain value is never matched, and a submitted value shaped like a stored digest is not a token.
 
 ## Authentication Challenges
 

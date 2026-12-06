@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     user_agent TEXT NOT NULL DEFAULT (''),
     ip_address VARCHAR(45) NOT NULL DEFAULT '',
     replaced_by VARCHAR(36) NOT NULL DEFAULT '',
+    auth_data TEXT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE INDEX idx_sessions_refresh_token (refresh_token(255)),

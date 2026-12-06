@@ -213,19 +213,17 @@ func (s *oauthService) HandleCallback(ctx context.Context, providerName, code, s
 		}
 	}
 
-	s.logger.Infof("oauth: user %s authenticated via %s (new: %v, session: %v)", user.ID, providerName, isNewUser, s.useSessionAuth())
+	s.logger.Infof("oauth: user %s authenticated via %s (new: %v, session: %v)", user.ID, providerName, isNewUser, sessionID != "")
 
 	return &OAuthResult{
-		User:                 user,
-		AccessToken:          accessToken,
-		RefreshToken:         refreshToken,
-		ExpiresIn:            expiresIn,
-		IsNewUser:            isNewUser,
-		Provider:             providerName,
-		ProviderAccessToken:  tokenResp.AccessToken,
-		ProviderRefreshToken: tokenResp.RefreshToken,
-		ClientRedirectURI:    clientRedirectURI,
-		SessionID:            sessionID,
+		User:              user,
+		AccessToken:       accessToken,
+		RefreshToken:      refreshToken,
+		ExpiresIn:         expiresIn,
+		IsNewUser:         isNewUser,
+		Provider:          providerName,
+		ClientRedirectURI: clientRedirectURI,
+		SessionID:         sessionID,
 	}, nil
 }
 

@@ -106,13 +106,11 @@ type MagicLinkRequestData struct {
 // Contains the authenticated user and verified provider identity. Provider
 // credentials are excluded from general notification/audit event streams.
 type OAuthLoginEventData struct {
-	User                 *models.User     `json:"user"`
-	Provider             string           `json:"provider"`
-	ProviderUserID       string           `json:"provider_user_id"`
-	ProviderAccessToken  string           `json:"-"` // Deprecated: never populated by built-in authentication.
-	ProviderRefreshToken string           `json:"-"` // Deprecated: never populated by built-in authentication.
-	IsNewUser            bool             `json:"is_new_user"`
-	Metadata             *RequestMetadata `json:"metadata,omitempty"`
+	User           *models.User     `json:"user"`
+	Provider       string           `json:"provider"`
+	ProviderUserID string           `json:"provider_user_id"`
+	IsNewUser      bool             `json:"is_new_user"`
+	Metadata       *RequestMetadata `json:"metadata,omitempty"`
 }
 
 // OAuthLinkEventData is emitted when an OAuth provider is linked or unlinked.

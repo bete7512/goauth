@@ -150,7 +150,7 @@ func (s *samlService) HandleACS(ctx context.Context, providerName, relayState st
 		}
 	}
 
-	s.logger.Infof("saml: user %s authenticated via %s (new: %v, session: %v)", user.ID, providerName, isNewUser, s.useSessionAuth())
+	s.logger.Infof("saml: user %s authenticated via %s (new: %v, session: %v)", user.ID, providerName, isNewUser, result.SessionID != "")
 	return &SAMLResult{
 		User:              user,
 		AccessToken:       result.AccessToken,

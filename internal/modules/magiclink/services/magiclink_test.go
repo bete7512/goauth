@@ -189,7 +189,6 @@ func (s *MagicLinkServiceSuite) TestVerifyMagicLink() {
 			token: "bad-token",
 			setup: func(ur *mocks.MockUserRepository, tr *mocks.MockTokenRepository, ev *mocks.MockEventBus, lg *mocks.MockLogger) {
 				tr.EXPECT().FindByToken(gomock.Any(), security.TokenDigest("bad-token")).Return(nil, models.ErrNotFound)
-				tr.EXPECT().FindByToken(gomock.Any(), "bad-token").Return(nil, models.ErrNotFound)
 			},
 			wantErr: true,
 			errCode: types.ErrInvalidToken,
