@@ -146,7 +146,7 @@ The login and refresh routes stay the same, so clients do not change.
 ## Security notes
 
 - **Refresh tokens are single-use.** A consumed nonce can never renew credentials again. GoAuth refuses the reused token; it does not also revoke the newer one, so treat repeated `INVALID_REFRESH_TOKEN` errors as a signal worth logging.
-- **The `RefreshTokenRotation` field does not turn rotation off.** It is kept for compatibility; the current service always rotates.
+- **Rotation cannot be turned off.** There is no setting for it; every refresh rotates.
 - **Store refresh tokens carefully.** In browsers, prefer the HTTP-only cookies of `AuthModeBoth` or `AuthModeCookie`, with the CSRF module, over `localStorage`.
 - **Downstream services.** A service that only checks the JWT signature cannot see logouts or bans. Route checks through GoAuth or call `a.Authenticate`.
 - **Keys.** HS256 is the default. RS256 and ES256 are supported, with retained keys for rotation; see the [Security guide](/docs/security).

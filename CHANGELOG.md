@@ -4,6 +4,16 @@ All notable changes to GoAuth are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Removed
+- **Compatibility paths for data written by earlier versions.** Nothing reads it any more:
+  - Verification, password-reset, magic-link and invitation tokens are looked up by digest only, without falling back to the raw value. Short codes must be stored as `h1:` digests.
+  - `SecurityManager.Decrypt` accepts only the `v1.` envelope, and two-factor secrets are always decrypted; plaintext TOTP secrets are no longer read.
+- **Add-on migrations folded into `000_init`** for the core (`001`–`005`), twofactor (`001`–`002`), oauth (`001`) and session (`001`) modules. A database created with the older migration files must be recreated.
+- `config.StatelessModuleConfig.RefreshTokenRotation`: rotation was always on and the field did nothing.
+- `UseSessionAuth` on `config.OAuthModuleConfig` and `config.SAMLModuleConfig`: the registered strategy (session or stateless) decides what a completed sign-in issues. Session storage is picked up when present.
+- `types.OAuthLoginEventData.ProviderAccessToken` and `ProviderRefreshToken`, which were never filled in, and `OAuthResult.ProviderAccessToken`/`ProviderRefreshToken` in the oauth service.
+- `config.StorageConfig` (unused) and the unused `AdminAuthMiddlewareFunc` helper in the admin module.
+
 ### Added
 - **GraphQL module** (`pkg/modules/graphql`, experimental): one GraphQL endpoint (`POST /graphql`, route `graphql.execute`) for the routes of the registered modules, built from their OpenAPI documents when `Initialize` finishes. `GET` routes are `Query` fields, other methods `Mutation` fields; path and query parameters are arguments and a JSON body is `input`; envelopes are unwrapped. Each field runs its route through the route's own middleware (authentication, CSRF, rate limits, captcha), admission and hooks, and a route's error keeps its code in `extensions.code`. Cookies the routes set reach the client. Introspection is off by default (`SDL()` exports the schema); query size, tokens, depth, expanded fields, routes per query (10) and per mutation (1), and per-route answer size are limited; batches and `GET` are refused. Error codes `GRAPHQL_*`. New default rate-limit rule `graphql_ip`. Depends on no module; adds the dependency `github.com/vektah/gqlparser/v2`. Example: `examples/gql`.
 - `config.RouteTable` and `config.RouteTableBinder`: a module that implements `BindRoutes` receives the final route table during `Initialize` and can serve any route through `RouteTable.Serve`, with that route's middleware, admission and observer, from inside its own route.

@@ -58,7 +58,6 @@ IdP metadata is loaded once during `Initialize()`. An unreachable `MetadataURL`,
 | `AllowAccountLinking` | Link an unknown subject to an existing user with the same email; requires `TrustEmail` (default false) |
 | `TrustEmail` | Mark the IdP-released email as verified (nil config: true) |
 | `RequestTTL` | How long an outstanding AuthnRequest waits for its response, default 10 minutes |
-| `UseSessionAuth` | Create a database session instead of stateless tokens |
 | `MetadataHTTPClient` | Client used to fetch `MetadataURL`, default 15 second timeout |
 
 Per connection:

@@ -6,10 +6,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
-	"errors"
-	"strings"
 
-	"github.com/bete7512/goauth/pkg/models"
 	"github.com/bete7512/goauth/pkg/types"
 )
 
@@ -20,8 +17,6 @@ import (
 // message.
 const (
 	// tokenDigestPrefix marks a stored SHA-256 digest of a high-entropy token.
-	// Raw tokens are hex and never contain ':', which keeps the legacy lookup
-	// in FindByTokenDigest from accepting a stored digest as a token.
 	tokenDigestPrefix = "s1:"
 	// codeDigestPrefix marks a stored HMAC of a short code.
 	codeDigestPrefix = "h1:"
@@ -34,16 +29,9 @@ func TokenDigest(raw string) string {
 	return tokenDigestPrefix + hex.EncodeToString(sum[:])
 }
 
-// FindByTokenDigest looks a submitted token up by its digest. Rows written
-// before digests were introduced hold the raw value, so a miss falls back to
-// a raw lookup, except for submissions that look like a stored digest: those
-// could otherwise match a digest copied out of the database.
+// FindByTokenDigest looks a submitted token up by its digest.
 func FindByTokenDigest[T any](ctx context.Context, raw string, find func(context.Context, string) (T, error)) (T, error) {
-	record, err := find(ctx, TokenDigest(raw))
-	if err == nil || !errors.Is(err, models.ErrNotFound) || raw == "" || strings.HasPrefix(raw, tokenDigestPrefix) {
-		return record, err
-	}
-	return find(ctx, raw)
+	return find(ctx, TokenDigest(raw))
 }
 
 // CodeKey derives the key for short-code digests from the JWT secret, which
@@ -66,15 +54,12 @@ func CodeDigest(key []byte, tokenID, code string) string {
 	return codeDigestPrefix + hex.EncodeToString(mac.Sum(nil))
 }
 
-// CodeMatches compares a submitted code with the stored value in constant
-// time. Rows written before digests were introduced hold the plain code.
+// CodeMatches compares a submitted code with the stored digest in constant
+// time.
 func CodeMatches(key []byte, tokenID, stored, submitted string) bool {
 	if stored == "" || submitted == "" {
 		return false
 	}
-	expected := submitted
-	if strings.HasPrefix(stored, codeDigestPrefix) {
-		expected = CodeDigest(key, tokenID, submitted)
-	}
+	expected := CodeDigest(key, tokenID, submitted)
 	return subtle.ConstantTimeCompare([]byte(stored), []byte(expected)) == 1
 }

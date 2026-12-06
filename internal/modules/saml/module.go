@@ -92,11 +92,10 @@ func (m *SAMLModule) Init(ctx context.Context, deps config.ModuleDependencies) e
 		return errors.New("saml: account storage is required (provided by the oauth module's accounts table)")
 	}
 
+	// Session storage is optional: the registered strategy decides what a
+	// completed sign-in issues.
 	var sessionRepo models.SessionRepository
-	if m.config.UseSessionAuth {
-		if deps.Storage == nil || deps.Storage.Session() == nil {
-			return errors.New("saml: session storage is required when UseSessionAuth is enabled")
-		}
+	if deps.Storage != nil && deps.Storage.Session() != nil {
 		sessionRepo = deps.Storage.Session().Sessions()
 	}
 
@@ -155,11 +154,7 @@ func (m *SAMLModule) Init(ctx context.Context, deps config.ModuleDependencies) e
 	m.handlers = handlers.NewSAMLHandler(service, deps, m.config)
 	m.service = service
 
-	authMode := "stateless"
-	if m.config.UseSessionAuth {
-		authMode = "session"
-	}
-	deps.Logger.Info("saml: module initialized", "providers", m.registry.Count(), "auth_mode", authMode, "sign_requests", key != nil)
+	deps.Logger.Info("saml: module initialized", "providers", m.registry.Count(), "sign_requests", key != nil)
 	return nil
 }
 

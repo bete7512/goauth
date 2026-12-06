@@ -238,9 +238,6 @@ type SessionModuleConfig struct {
 type StatelessModuleConfig struct {
 	// CustomStorage is optional. If nil, storage is obtained from deps.Storage.Core() during Init.
 	CustomStorage types.CoreStorage
-
-	// RefreshTokenRotation enables refresh token rotation on each refresh
-	RefreshTokenRotation bool
 }
 
 // CSRFModuleConfig holds configuration for CSRF protection module
@@ -429,7 +426,7 @@ type OAuthModuleConfig struct {
 	CustomCoreStorage types.CoreStorage
 	// CustomOAuthStorage is optional. If nil, uses deps.Storage.OAuth() during Init.
 	CustomOAuthStorage types.OAuthStorage
-	// CustomSessionStorage is optional. For session-based auth; if nil uses deps.Storage.Session() during Init.
+	// CustomSessionStorage is refused by Init, like the other custom stores: use one aggregate transactional storage.
 	CustomSessionStorage types.SessionStorage
 
 	// Providers maps provider name (e.g., "google", "github") to its configuration
@@ -472,12 +469,6 @@ type OAuthModuleConfig struct {
 	// If true, tokens are encrypted and stored for API access to the provider.
 	// Default: false (tokens are not stored)
 	StoreProviderTokens bool
-
-	// UseSessionAuth determines if OAuth should create database sessions (like session module)
-	// or use stateless JWT tokens.
-	// - true: Creates session record in database (requires SessionStorage)
-	// - false: Uses stateless JWT tokens (default)
-	UseSessionAuth bool
 }
 
 // OAuthProviderConfig holds configuration for a single OAuth provider
@@ -523,7 +514,7 @@ type SAMLModuleConfig struct {
 	CustomCoreStorage types.CoreStorage
 	// CustomAccountStorage is optional. If nil, uses deps.Storage.OAuth() during Init.
 	CustomAccountStorage types.OAuthStorage
-	// CustomSessionStorage is optional. For session-based auth; if nil uses deps.Storage.Session() during Init.
+	// CustomSessionStorage is refused by Init, like the other custom stores: use one aggregate transactional storage.
 	CustomSessionStorage types.SessionStorage
 
 	// SPCertificate is the PEM-encoded X.509 certificate GoAuth advertises in its
@@ -561,9 +552,6 @@ type SAMLModuleConfig struct {
 
 	// RequestTTL is how long an outstanding AuthnRequest may wait for its response (default: 10 minutes).
 	RequestTTL time.Duration
-
-	// UseSessionAuth creates a database session instead of stateless JWT tokens.
-	UseSessionAuth bool
 
 	// MetadataHTTPClient fetches IdP metadata from MetadataURL during Initialize.
 	// Defaults to a client with a 15 second timeout.

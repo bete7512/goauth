@@ -54,9 +54,7 @@ JWT access + refresh tokens with refresh token rotation.
 ```go
 import "github.com/bete7512/goauth/internal/modules/stateless"
 
-a.Use(stateless.New(&config.StatelessModuleConfig{
-    RefreshTokenRotation: true,
-}, nil))
+a.Use(stateless.New(nil))
 ```
 
 Provides: login, logout, refresh.

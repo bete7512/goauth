@@ -237,7 +237,6 @@ func (s *PasswordServiceSuite) TestResetPassword() {
 			req:  &dto.ResetPasswordRequest{Token: "invalid-token", NewPassword: "newpassword456"},
 			setup: func(_ *mocks.MockUserRepository, tr *mocks.MockTokenRepository, _ *mocks.MockEventBus) {
 				tr.EXPECT().FindByToken(gomock.Any(), security.TokenDigest("invalid-token")).Return(nil, models.ErrNotFound)
-				tr.EXPECT().FindByToken(gomock.Any(), "invalid-token").Return(nil, models.ErrNotFound)
 			},
 			wantErr: true,
 			errCode: types.ErrInvalidToken,
@@ -338,18 +337,6 @@ func (s *PasswordServiceSuite) TestResetPassword() {
 			},
 			wantErr: true,
 			errCode: types.ErrInvalidToken,
-		},
-		{
-			name: "token issued before digests is still redeemable",
-			req:  &dto.ResetPasswordRequest{Token: validToken.Token, NewPassword: "newpassword456"},
-			setup: func(ur *mocks.MockUserRepository, tr *mocks.MockTokenRepository, ev *mocks.MockEventBus) {
-				tr.EXPECT().FindByToken(gomock.Any(), security.TokenDigest(validToken.Token)).Return(nil, models.ErrNotFound)
-				tr.EXPECT().FindByToken(gomock.Any(), validToken.Token).Return(validToken, nil)
-				ur.EXPECT().FindByID(gomock.Any(), testUser.ID).Return(testUser, nil)
-				ur.EXPECT().Update(gomock.Any(), gomock.AssignableToTypeOf(&models.User{})).Return(nil)
-				tr.EXPECT().MarkAsUsed(gomock.Any(), validToken.ID).Return(nil)
-				ev.EXPECT().EmitAsync(gomock.Any(), types.EventAfterResetPassword, gomock.AssignableToTypeOf(&types.PasswordChangedData{})).Return(nil)
-			},
 		},
 		{
 			name: "a stored digest is not a reset token",

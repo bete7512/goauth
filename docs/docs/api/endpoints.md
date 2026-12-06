@@ -650,7 +650,7 @@ Increments the user’s token version and deletes their stored token records. Th
 {"refresh_token": "eyJhbGciOi..."}
 ```
 
-Returns new access and refresh credentials after conditionally consuming the stored nonce. Rotation is always applied by the current service, including when the legacy `RefreshTokenRotation` flag is false. Reusing the old refresh credential fails.
+Returns new access and refresh credentials after conditionally consuming the stored nonce. Rotation is always applied. Reusing the old refresh credential fails.
 
 **Response** `200`:
 ```json

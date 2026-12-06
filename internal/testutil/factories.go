@@ -66,7 +66,7 @@ func TestExpiredToken(userID, tokenType string) *models.Token {
 // TestVerificationToken creates a token with Code/Email fields for verification tests.
 func TestVerificationToken(userID, tokenType string) *models.Token {
 	t := TestToken(userID, tokenType)
-	t.Code = "123456"
+	t.Code = security.CodeDigest(security.CodeKey(TestConfig().Security), t.ID, TestCode)
 	t.Email = "test@example.com"
 	return t
 }
@@ -83,6 +83,9 @@ func HashPassword(password string) string {
 	hash, _ := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
 	return string(hash)
 }
+
+// TestCode is the short code whose digest TestVerificationToken stores.
+const TestCode = "123456"
 
 // TestSecurityManager returns a SecurityManager configured for tests.
 func TestSecurityManager() *security.SecurityManager {

@@ -61,10 +61,3 @@ func (m *AdminAuthMiddleware) Middleware(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
-
-// AdminAuthMiddlewareFunc is a helper function that creates and returns the middleware
-// This maintains backward compatibility with the old function signature
-func AdminAuthMiddlewareFunc(deps config.ModuleDependencies) func(http.Handler) http.Handler {
-	middleware := NewAdminAuthMiddleware(deps)
-	return middleware.Middleware
-}

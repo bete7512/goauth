@@ -25,13 +25,11 @@ type StatelessModule struct {
 var _ config.Module = (*StatelessModule)(nil)
 
 // New creates a new StatelessModule.
-// Pass nil for cfg to use safe defaults (refresh token rotation enabled).
+// Pass nil for cfg to use the defaults. Refresh tokens are always rotated.
 // To provide custom storage, set cfg.CustomStorage.
 func New(cfg *config.StatelessModuleConfig) *StatelessModule {
 	if cfg == nil {
-		cfg = &config.StatelessModuleConfig{
-			RefreshTokenRotation: true,
-		}
+		cfg = &config.StatelessModuleConfig{}
 	}
 	snapshot := *cfg
 	cfg = &snapshot

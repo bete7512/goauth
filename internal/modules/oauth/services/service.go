@@ -32,17 +32,15 @@ type OAuthService interface {
 
 // OAuthResult contains the result of successful OAuth authentication
 type OAuthResult struct {
-	User                 *models.User
-	AccessToken          string
-	RefreshToken         string
-	ExpiresIn            int64
-	IsNewUser            bool
-	Provider             string
-	ProviderAccessToken  string
-	ProviderRefreshToken string
-	ClientRedirectURI    string                 // Client-provided redirect URI for frontend redirect
-	SessionID            string                 // Session ID if session-based auth is used
-	Challenges           []types.LoginChallenge // Login challenges (2FA, org select, etc.)
+	User              *models.User
+	AccessToken       string
+	RefreshToken      string
+	ExpiresIn         int64
+	IsNewUser         bool
+	Provider          string
+	ClientRedirectURI string                 // Client-provided redirect URI for frontend redirect
+	SessionID         string                 // Session ID if session-based auth is used
+	Challenges        []types.LoginChallenge // Login challenges (2FA, org select, etc.)
 }
 
 // oauthService implements OAuthService
@@ -86,9 +84,4 @@ func NewOAuthService(
 		apiURL:          apiURL,
 		basePath:        basePath,
 	}
-}
-
-// useSessionAuth returns true if session-based auth is configured and available
-func (s *oauthService) useSessionAuth() bool {
-	return s.config.UseSessionAuth && s.sessionRepo != nil
 }

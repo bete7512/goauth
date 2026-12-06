@@ -73,7 +73,6 @@ The service generates an S256 PKCE challenge/verifier for the flow and supplies 
 | `AllowUnverifiedEmailSignup` | Create accounts for identities whose email the provider has not verified (off by default); pair with `Core.RequireEmailVerification` |
 | `StateTTL` | Stored state lifetime, default 10 minutes |
 | `StoreProviderTokens` | Encrypt provider access/refresh tokens before persistence |
-| `UseSessionAuth` | Legacy setting; the initialized runtime's selected Session/Stateless strategy controls final grants |
 | `CustomCoreStorage`, `CustomOAuthStorage`, `CustomSessionStorage` | Currently rejected during OAuth initialization; use a single aggregate transactional storage adapter |
 
 A provider config includes `Type`, `MicrosoftTenantID`, `ClientID`, `ClientSecret`, `Scopes`, `RedirectURL`, `PKCE`, and `Enabled`. Set `Enabled: true` explicitly. The runtime service constructs the callback from `APIURL + BasePath + "/oauth/" + connection + "/callback"` and supplies it to the provider; a per-provider `RedirectURL` is not a reliable override of that runtime callback.

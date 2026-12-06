@@ -280,9 +280,7 @@ func (a *Auth) Initialize(ctx context.Context) (initErr error) {
 
 	if !hasSession && !hasStateless {
 		a.logger.Info("No auth module registered, using stateless as default")
-		statelessModule := stateless.New(&config.StatelessModuleConfig{
-			RefreshTokenRotation: true,
-		})
+		statelessModule := stateless.New(nil)
 		a.registryMu.Lock()
 		a.modules[statelessModule.Name()] = statelessModule
 		a.registryMu.Unlock()

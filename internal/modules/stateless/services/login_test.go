@@ -42,7 +42,7 @@ func (s *StatelessLoginSuite) setupService() (
 	mockEvents := mocks.NewMockEventBus(ctrl)
 
 	secMgr := testutil.TestSecurityManager()
-	cfg := &config.StatelessModuleConfig{RefreshTokenRotation: true}
+	cfg := &config.StatelessModuleConfig{}
 
 	deps := config.ModuleDependencies{
 		Config:           testutil.TestConfig(),
@@ -129,7 +129,7 @@ func (s *StatelessLoginSuite) TestLogin_AccountLocked() {
 	mockEvents := mocks.NewMockEventBus(ctrl)
 
 	secMgr := testutil.TestSecurityManager()
-	cfg := &config.StatelessModuleConfig{RefreshTokenRotation: true}
+	cfg := &config.StatelessModuleConfig{}
 
 	testCfg := testutil.TestConfig()
 	testCfg.Security.Lockout = types.LockoutConfig{
@@ -174,7 +174,7 @@ func (s *StatelessLoginSuite) TestLogin_AccountLockedIsHiddenByDefault() {
 	mockEvents := mocks.NewMockEventBus(ctrl)
 
 	secMgr := testutil.TestSecurityManager()
-	cfg := &config.StatelessModuleConfig{RefreshTokenRotation: true}
+	cfg := &config.StatelessModuleConfig{}
 
 	testCfg := testutil.TestConfig()
 	testCfg.Security.Lockout = types.LockoutConfig{

@@ -71,7 +71,6 @@ func (s *OAuthServiceSuite) setup(cfgOverrides ...func(*config.OAuthModuleConfig
 		AllowAccountLinking:    true,
 		TrustEmailVerification: true,
 		StateTTL:               10 * time.Minute,
-		UseSessionAuth:         false,
 	}
 	for _, override := range cfgOverrides {
 		override(cfg)

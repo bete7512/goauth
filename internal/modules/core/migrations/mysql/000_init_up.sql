@@ -13,12 +13,19 @@ CREATE TABLE IF NOT EXISTS users (
     phone_number_verified TINYINT(1) NOT NULL DEFAULT 0,
     is_super_admin TINYINT(1) NOT NULL DEFAULT 0,
     token_version INT NOT NULL DEFAULT 0,
+    failed_login_attempts INT NOT NULL DEFAULT 0,
+    locked_until DATETIME,
+    banned_at DATETIME,
+    banned_until DATETIME,
+    ban_reason VARCHAR(500) NOT NULL DEFAULT '',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_login_at DATETIME,
     updated_at DATETIME,
     UNIQUE INDEX idx_users_email (email),
     UNIQUE INDEX idx_users_username (username),
-    INDEX idx_users_is_super_admin (is_super_admin)
+    INDEX idx_users_is_super_admin (is_super_admin),
+    INDEX idx_users_locked_until (locked_until),
+    INDEX idx_users_banned_at (banned_at)
 );
 
 CREATE TABLE IF NOT EXISTS tokens (
@@ -32,6 +39,8 @@ CREATE TABLE IF NOT EXISTS tokens (
     expires_at DATETIME NOT NULL,
     used TINYINT(1) NOT NULL DEFAULT 0,
     used_at DATETIME,
+    attempts INT NOT NULL DEFAULT 0,
+    data TEXT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE INDEX idx_tokens_token (token),
     INDEX idx_tokens_user_id (user_id),
@@ -40,4 +49,14 @@ CREATE TABLE IF NOT EXISTS tokens (
     INDEX idx_tokens_email (email),
     INDEX idx_tokens_phone_number (phone_number),
     INDEX idx_tokens_expires_at (expires_at)
+);
+
+CREATE TABLE IF NOT EXISTS goauth_outbox (
+    id VARCHAR(36) PRIMARY KEY,
+    envelope TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    lease_id VARCHAR(36) NOT NULL DEFAULT '',
+    available_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    INDEX idx_goauth_outbox_available (available_at)
 );

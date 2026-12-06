@@ -315,32 +315,29 @@ func (t *SecurityManager) Decrypt(data string) (string, error) {
 		return "", fmt.Errorf("encryption key not configured")
 	}
 
-	secret := t.Config.EncryptionKey
-	var aad []byte
-	if strings.HasPrefix(data, "v1.") {
-		parts := strings.SplitN(data, ".", 3)
-		if len(parts) != 3 {
-			return "", fmt.Errorf("invalid encrypted envelope")
-		}
-		rawID, err := base64.RawURLEncoding.Strict().DecodeString(parts[1])
-		if err != nil {
-			return "", fmt.Errorf("invalid encryption key ID")
-		}
-		kid := string(rawID)
-		active := t.Config.EncryptionKeyID
-		if active == "" {
-			active = "default"
-		}
-		if kid != active {
-			var ok bool
-			secret, ok = t.Config.DecryptionKeys[kid]
-			if !ok {
-				return "", fmt.Errorf("unknown encryption key")
-			}
-		}
-		aad = []byte(parts[0] + "." + parts[1] + ".")
-		data = parts[2]
+	parts := strings.SplitN(data, ".", 3)
+	if len(parts) != 3 || parts[0] != "v1" {
+		return "", fmt.Errorf("invalid encrypted envelope")
 	}
+	rawID, err := base64.RawURLEncoding.Strict().DecodeString(parts[1])
+	if err != nil {
+		return "", fmt.Errorf("invalid encryption key ID")
+	}
+	secret := t.Config.EncryptionKey
+	kid := string(rawID)
+	active := t.Config.EncryptionKeyID
+	if active == "" {
+		active = "default"
+	}
+	if kid != active {
+		var ok bool
+		secret, ok = t.Config.DecryptionKeys[kid]
+		if !ok {
+			return "", fmt.Errorf("unknown encryption key")
+		}
+	}
+	aad := []byte(parts[0] + "." + parts[1] + ".")
+	data = parts[2]
 	key := deriveKey(secret)
 
 	raw, err := base64.StdEncoding.Strict().DecodeString(data)

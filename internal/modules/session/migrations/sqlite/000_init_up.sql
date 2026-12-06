@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     user_agent TEXT NOT NULL DEFAULT '',
     ip_address TEXT NOT NULL DEFAULT '',
     replaced_by TEXT NOT NULL DEFAULT '',
+    auth_data TEXT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

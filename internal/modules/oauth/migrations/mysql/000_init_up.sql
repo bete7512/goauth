@@ -10,8 +10,11 @@ CREATE TABLE IF NOT EXISTS accounts (
     token_type VARCHAR(50) NOT NULL DEFAULT '',
     scope TEXT NOT NULL DEFAULT (''),
     id_token TEXT,
+    realm_id VARCHAR(64) NOT NULL DEFAULT 'default',
+    issuer TEXT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_accounts_user_id (user_id),
-    INDEX idx_accounts_provider (provider)
+    INDEX idx_accounts_provider (provider),
+    UNIQUE INDEX idx_accounts_connection_subject (provider, provider_account_id)
 );

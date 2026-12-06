@@ -1,1 +1,0 @@
--- SQLite doesn't support DROP COLUMN before 3.35.0, so this is a no-op for older versions.

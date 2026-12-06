@@ -121,20 +121,11 @@ func (m *OAuthModule) Init(ctx context.Context, deps config.ModuleDependencies) 
 		return errors.New("OAuth storage is required for OAuth module")
 	}
 
-	// Get session storage (optional - for session-based auth)
-	var sessionStorage types.SessionStorage
+	// Session storage is optional: the registered strategy decides what a
+	// completed sign-in issues.
 	var sessionRepo models.SessionRepository
-	if m.config.UseSessionAuth {
-		if m.config.CustomSessionStorage != nil {
-			sessionStorage = m.config.CustomSessionStorage
-		} else if deps.Storage != nil {
-			sessionStorage = deps.Storage.Session()
-		}
-
-		if sessionStorage == nil {
-			return errors.New("session storage is required when UseSessionAuth is enabled")
-		}
-		sessionRepo = sessionStorage.Sessions()
+	if deps.Storage != nil && deps.Storage.Session() != nil {
+		sessionRepo = deps.Storage.Session().Sessions()
 	}
 
 	// Get or create security manager
@@ -181,11 +172,7 @@ func (m *OAuthModule) Init(ctx context.Context, deps config.ModuleDependencies) 
 	m.handlers = handlers.NewOAuthHandler(service, deps, m.config)
 	m.service = service
 
-	authMode := "stateless"
-	if m.config.UseSessionAuth {
-		authMode = "session"
-	}
-	deps.Logger.Info("oauth: module initialized", "providers", m.registry.Count(), "auth_mode", authMode)
+	deps.Logger.Info("oauth: module initialized", "providers", m.registry.Count())
 	return nil
 }
 

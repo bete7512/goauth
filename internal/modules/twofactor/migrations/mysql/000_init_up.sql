@@ -5,6 +5,9 @@ CREATE TABLE IF NOT EXISTS two_factors (
     enabled TINYINT(1) NOT NULL DEFAULT 0,
     verified TINYINT(1) NOT NULL DEFAULT 0,
     method VARCHAR(20) NOT NULL DEFAULT 'totp',
+    failed_attempts INT NOT NULL DEFAULT 0,
+    locked_until DATETIME,
+    last_used_step BIGINT NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE INDEX idx_two_factors_user_id (user_id)
