@@ -83,3 +83,14 @@ export const transcript = [
     result: true,
   },
 ];
+
+// The part of the program the landing page shows: database, configuration,
+// start. Cut from mainGo, so the compiled program and the excerpt never drift.
+const setupStart = mainGo.indexOf("    // 1. Your database");
+const setupEnd = mainGo.indexOf("    // 4. ");
+export const setupGo = mainGo
+  .slice(setupStart, setupEnd)
+  .trimEnd()
+  .split("\n")
+  .map((line) => line.replace(/^ {4}/, ""))
+  .join("\n");

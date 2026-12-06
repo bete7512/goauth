@@ -35,7 +35,7 @@ All notable changes to GoAuth are recorded here. The format follows [Keep a Chan
 
 ### Changed
 - Docs site: Next.js 16.4.0 → 16.4.6, which fixes critical advisories (including GHSA-2464-fhr4-w9xw); 16.4.0 now refuses to build.
-- Landing page: a new "Up and running" section with a complete `main.go`, compiled by `docs/scripts/check-api.mjs`.
+- Landing page: a "Setup" section showing how to set up GoAuth; the complete `main.go` behind it is compiled by `docs/scripts/check-api.mjs`.
 - Organization admins can now change the role of a member ranked below admin, to another role below admin; before, only the owner changed roles. With the default roles this changes nothing, since `member` is the only role below admin.
 - The organization module's OpenAPI document no longer lists `role` values as an enum: `role` is a string naming `owner`, `admin` or a configured member role. In the GraphQL module these fields are now `String` instead of an enum.
 - An access token selecting an organization is accepted whatever the member's role string, as long as the membership exists; the organization module still refuses a role that is not configured when it issues credentials, and such a role grants nothing in the organization and rbac modules.

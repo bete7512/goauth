@@ -17,7 +17,7 @@ import { LandingHeader } from "@/components/landing/header";
 import { CopyButton } from "@/components/landing/copy-button";
 import { CodeLines } from "@/components/landing/code-lines";
 import { ModuleBuilder } from "@/components/landing/module-builder";
-import { mainGo, transcript } from "@/components/landing/quick-start";
+import { mainGo, setupGo, transcript } from "@/components/landing/quick-start";
 import { StructuredData } from "@/components/structured-data";
 import { pageMetadata } from "@/lib/metadata";
 import {
@@ -81,20 +81,20 @@ export default function HomePage() {
               for Go
             </p>
             <h1 id="hero-title">
-              Your app.
+              Authentication
               <br />
-              <span>Your auth.</span>
+              <span>for Go,</span>
               <br />
-              Your rules.
+              in your server.
             </h1>
             <p className="hero-description">
-              Authentication that belongs in your codebase. Add login, sessions,
-              JWT, passkeys, OAuth2, two-factor, roles and organizations to your
-              Golang server with one modular library.
+              Add login, sessions, JWT, passkeys, OAuth2, two-factor, roles and
+              organizations to your Go server with one library, on your own
+              database.
             </p>
             <div className="hero-actions">
               <Link href="/docs/quickstart" className="landing-button primary">
-                Start building <ArrowRight size={17} />
+                Get started <ArrowRight size={17} />
               </Link>
               <Link href="/docs" className="text-link">
                 Read the docs <ArrowUpRight size={16} />
@@ -176,7 +176,7 @@ export default function HomePage() {
           </div>
         </section>
         <div className="framework-rail landing-container">
-          <span className="eyebrow">At home in your stack</span>
+          <span className="eyebrow">Works with</span>
           <div>
             <span>net/http</span>
             <span>Gin</span>
@@ -195,11 +195,11 @@ export default function HomePage() {
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">01 / Up and running</p>
+              <p className="eyebrow">01 / Setup</p>
               <h2 id="start-title">
-                One import.
+                Install it.
                 <br />
-                Working auth.
+                Set it up in main.go.
               </h2>
             </div>
             <p>
@@ -258,15 +258,15 @@ export default function HomePage() {
                   <span className="code-dot" /> main.go
                 </span>
                 <span className="code-toolbar-end">
-                  <span className="snippet-label">Complete program</span>
+                  <span className="snippet-label">Setup</span>
                   <CopyButton value={mainGo} />
                 </span>
               </div>
-              <pre tabIndex={0} aria-label="Complete Go program using GoAuth">
-                <CodeLines code={mainGo} />
+              <pre tabIndex={0} aria-label="Setting up GoAuth in a Go program">
+                <CodeLines code={setupGo} />
               </pre>
               <div className="builder-note">
-                <span>SQLite, so there is no database to install.</span>
+                <span>Copy gives the complete program, imports and routes included.</span>
                 <Link href="/docs/quickstart">
                   Walk through it <ArrowUpRight size={13} />
                 </Link>
@@ -282,10 +282,11 @@ export default function HomePage() {
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">02 / Compose your auth</p>
+              <p className="eyebrow">02 / Modules</p>
               <h2 id="modules-title">
-                A little core.
-                <br />A lot of possibilities.
+                A core,
+                <br />
+                plus the modules you need.
               </h2>
             </div>
             <p>
@@ -312,15 +313,15 @@ export default function HomePage() {
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">03 / Made for your codebase</p>
+              <p className="eyebrow">03 / Design</p>
               <h2 id="principles-title">
-                Keep the control.
+                It runs inside
                 <br />
-                Skip the groundwork.
+                your application.
               </h2>
             </div>
             <Link href="/docs/architecture" className="text-link">
-              Explore the architecture <ArrowUpRight size={16} />
+              Architecture <ArrowUpRight size={16} />
             </Link>
           </div>
           <div className="principles-grid">
@@ -329,14 +330,14 @@ export default function HomePage() {
                 <LockKeyhole size={24} strokeWidth={1.5} />
               </span>
               <span className="principle-number">01</span>
-              <h3>The essentials, handled.</h3>
+              <h3>Accounts and sign-in</h3>
               <p>
                 Signup, login, password resets, email verification, and account
                 lockout. Choose server-side sessions or stateless JWT with
                 refresh token rotation.
               </p>
               <Link href="/docs/modules/core" className="text-link">
-                Meet the core <ArrowUpRight size={15} />
+                Core module <ArrowUpRight size={15} />
               </Link>
             </article>
             <article>
@@ -344,7 +345,7 @@ export default function HomePage() {
                 <Database size={24} strokeWidth={1.5} />
               </span>
               <span className="principle-number">02</span>
-              <h3>Your infrastructure fits.</h3>
+              <h3>Your storage and providers</h3>
               <p>
                 Use the built-in GORM storage, or implement an interface for
                 your own database. Bring your email, SMS, logging, and event
@@ -354,7 +355,7 @@ export default function HomePage() {
                 href="/docs/architecture#storage-architecture"
                 className="text-link"
               >
-                Bring your storage <ArrowUpRight size={15} />
+                Storage <ArrowUpRight size={15} />
               </Link>
             </article>
             <article>
@@ -362,14 +363,13 @@ export default function HomePage() {
                 <Radio size={24} strokeWidth={1.5} />
               </span>
               <span className="principle-number">03</span>
-              <h3>Room for your logic.</h3>
+              <h3>Hooks and events</h3>
               <p>
-                Hook into the moments that matter. Intercept signups, enrich
-                token claims, and send notifications with ordered handlers and
-                async events.
+                Intercept signups, add token claims, and send notifications with
+                ordered handlers and async events.
               </p>
               <Link href="/docs/enterprise" className="text-link">
-                Make it your own <ArrowUpRight size={15} />
+                Events and hooks <ArrowUpRight size={15} />
               </Link>
             </article>
           </div>
@@ -380,19 +380,19 @@ export default function HomePage() {
           aria-labelledby="cta-title"
         >
           <div>
-            <p className="eyebrow">Your next import starts here</p>
+            <p className="eyebrow">Get started</p>
             <h2 id="cta-title">
-              Build something
+              Add accounts
               <br />
-              worth signing in to<span>.</span>
+              to your Go app<span>.</span>
             </h2>
           </div>
           <div className="cta-actions">
             <Link href="/docs/quickstart" className="landing-button primary">
-              Open the quickstart <ArrowRight size={18} />
+              Quick start <ArrowRight size={18} />
             </Link>
             <a href={repositoryUrl} className="text-link">
-              <GitFork size={17} /> Find us on GitHub <ArrowUpRight size={15} />
+              <GitFork size={17} /> GitHub <ArrowUpRight size={15} />
             </a>
           </div>
           <ArrowDown

@@ -18,6 +18,43 @@ One Go library, inside your own server, on your own database.
 
 ---
 
+## Setup
+
+```go
+// 1. Your database
+store, err := storage.NewGormStorage(storage.GormConfig{
+	Dialect: types.DialectTypeSqlite,
+	DSN:     "auth.db",
+})
+if err != nil {
+	log.Fatal(err)
+}
+
+// 2. Your configuration
+a, err := auth.New(&config.Config{
+	Storage:   store,
+	BasePath:  "/auth",
+	Migration: config.MigrationConfig{Auto: true},
+	Core:      &config.CoreConfig{},
+	Security: types.SecurityConfig{
+		JwtSecretKey:  os.Getenv("JWT_SECRET_KEY"),
+		EncryptionKey: os.Getenv("ENCRYPTION_KEY"),
+		Session:       types.SessionConfig{AllowInsecureCookies: true}, // localhost
+	},
+})
+if err != nil {
+	log.Fatal(err)
+}
+defer a.Close()
+
+// 3. Start it
+if err := a.Initialize(context.Background()); err != nil {
+	log.Fatal(err)
+}
+```
+
+That is the whole setup: your routes then sit beside `/auth/signup`, `/auth/login` and the rest, and `a.RequireAuth(handler)` keeps any of them for signed-in users. The [Quick start](#quick-start) has the complete program.
+
 ## What is GoAuth?
 
 Almost every app needs the same account features. People sign up, log in, forget their password, verify their email, turn on two-factor, sign in with Google. Later you need teams, roles, and a screen where support can look up a user.
