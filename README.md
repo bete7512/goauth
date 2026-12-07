@@ -112,31 +112,13 @@ With no modules registered you get the defaults: accounts and passwords (Core), 
 
 Everything beyond sign-up and login is a module you switch on with one `Use()` call.
 
-| Module | What it adds | Stability |
-|---|---|---|
-| [Core](https://goauth.beteg.dev/docs/modules/core) | Sign-up, profile, password reset, email and phone verification. Always on. | Stable |
-| [Stateless](https://goauth.beteg.dev/docs/modules/stateless) | JWT access tokens with rotating refresh tokens. The default. | Stable |
-| [Session](https://goauth.beteg.dev/docs/modules/session) | Server-side sessions with a device list users can revoke. | Stable |
-| [OAuth](https://goauth.beteg.dev/docs/modules/oauth) | Google, GitHub, Microsoft, Discord, or your own provider. | Stable |
-| [Magic Link](https://goauth.beteg.dev/docs/modules/magiclink) | Passwordless login by emailed link or code. | Stable |
-| [Passkeys](https://goauth.beteg.dev/docs/modules/passkeys) | WebAuthn login: Touch ID, Face ID, security keys. | Experimental |
-| [SAML](https://goauth.beteg.dev/docs/modules/saml) | SAML 2.0 single sign-on with Okta, Entra ID, Keycloak. | Experimental |
-| [Two-Factor](https://goauth.beteg.dev/docs/modules/twofactor) | Authenticator apps (TOTP) and backup codes. | Stable |
-| [Rate Limit](https://goauth.beteg.dev/docs/modules/ratelimit) | Per-IP and per-account limits. On by default. | Stable |
-| [Captcha](https://goauth.beteg.dev/docs/modules/captcha) | reCAPTCHA v3 or Cloudflare Turnstile. | Stable |
-| [CSRF](https://goauth.beteg.dev/docs/modules/csrf) | Double-submit cookie protection. | Stable |
-| [Audit](https://goauth.beteg.dev/docs/modules/audit) | A security event trail. | Stable |
-| [Organization](https://goauth.beteg.dev/docs/modules/organization) | Multi-tenant organizations with members, roles and invitations. | Experimental |
-| [Team](https://goauth.beteg.dev/docs/modules/team) | Nested teams inside organizations. | Experimental |
-| [RBAC](https://goauth.beteg.dev/docs/modules/rbac) | Roles and permission checks for your own routes. | Experimental |
-| [Invitation](https://goauth.beteg.dev/docs/modules/invitation) | Platform-wide invitations, for apps without organizations. | Experimental |
-| [Admin](https://goauth.beteg.dev/docs/modules/admin) | User management API for super admins. | Experimental |
-| [UI](https://goauth.beteg.dev/docs/modules/ui) | The admin console, plus optional sign-in and account pages. | Stable |
-| [Notification](https://goauth.beteg.dev/docs/modules/notification) | Email and SMS through Resend, SendGrid, SMTP or Twilio. | Stable |
-| [Identity Provider](https://goauth.beteg.dev/docs/modules/idp) | OpenID Connect provider: "Sign in with YourApp". | Experimental |
-| [GraphQL](https://goauth.beteg.dev/docs/modules/graphql) | One GraphQL endpoint over the routes of every registered module. | Experimental |
+- **Signing in:** [Core](https://goauth.beteg.dev/docs/modules/core) (always on), [Stateless](https://goauth.beteg.dev/docs/modules/stateless) (the default) or [Session](https://goauth.beteg.dev/docs/modules/session), [OAuth](https://goauth.beteg.dev/docs/modules/oauth), [Magic Link](https://goauth.beteg.dev/docs/modules/magiclink), [Passkeys](https://goauth.beteg.dev/docs/modules/passkeys)\*, [SAML](https://goauth.beteg.dev/docs/modules/saml)\*
+- **Protecting accounts:** [Two-Factor](https://goauth.beteg.dev/docs/modules/twofactor), [Rate Limit](https://goauth.beteg.dev/docs/modules/ratelimit) (on by default), [Captcha](https://goauth.beteg.dev/docs/modules/captcha), [CSRF](https://goauth.beteg.dev/docs/modules/csrf), [Audit](https://goauth.beteg.dev/docs/modules/audit)
+- **Organizations and access:** [Organization](https://goauth.beteg.dev/docs/modules/organization)\*, [Team](https://goauth.beteg.dev/docs/modules/team)\*, [RBAC](https://goauth.beteg.dev/docs/modules/rbac)\*, [Invitation](https://goauth.beteg.dev/docs/modules/invitation)\*
+- **Administration:** [Admin](https://goauth.beteg.dev/docs/modules/admin)\*, [UI](https://goauth.beteg.dev/docs/modules/ui) (the admin console)
+- **Connecting:** [Notification](https://goauth.beteg.dev/docs/modules/notification), [Identity Provider](https://goauth.beteg.dev/docs/modules/idp)\*, [GraphQL](https://goauth.beteg.dev/docs/modules/graphql)\*
 
-Experimental modules work and are tested, but their API and schema may change before 1.0. Session and Stateless are mutually exclusive.
+\* Experimental: works and is tested, but its API and schema may change before 1.0.
 
 ```go
 // Before a.Initialize(). Use returns an error, so check it.
@@ -190,12 +172,7 @@ Read the [security guide](https://goauth.beteg.dev/docs/security) and the [produ
 
 ## Examples
 
-| | |
-|---|---|
-| [`examples/rbac`](examples/rbac) | Organizations, nested teams, permission checks and the admin console. Runs in memory: `cd examples && go run ./rbac`. |
-| [`examples/idp`](examples/idp) | GoAuth as an OpenID Connect provider, tested against Grafana and oauth2-proxy. |
-| [`examples/main.go`](examples/main.go) | One server using most modules, with PostgreSQL and a NATS event backend. |
-| [`demo/`](demo) | A Next.js frontend that talks to the API. |
+Runnable servers are in [`examples/`](examples), and a Next.js frontend is in [`demo/`](demo).
 
 ## Development
 
